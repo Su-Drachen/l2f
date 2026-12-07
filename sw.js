@@ -1,7 +1,7 @@
 "use strict";
 
 // Change BUILD with the album's contents. The worker itself is fetched by the browser.
-const BUILD = "9e9872bbdf7e1416";
+const BUILD = "d12508fcac30b39f";
 const base = self.registration.scope;
 const prefix = "l2f-album::" + encodeURIComponent(base) + "::";
 const current = prefix + BUILD;
@@ -11,6 +11,7 @@ const voice = absolute("voice.mp3");
 const marker = absolute(".album-cache-complete");
 const files = [
   ["index.html", "text/html"],
+  ["winter-sprig.webp", "image/webp"],
   ...Array.from({length: 9}, (_, i) => ["photos/" + (i + 1) + ".jpg", "image/jpeg"]),
   ["发如雪.mp3", "audio/mpeg"],
   ["music.ogg", "audio/ogg"]
@@ -57,8 +58,9 @@ async function validFile(file, blob) {
     const html = await blob.text();
     return html.includes('id="stage"') && html.includes('id="bg-music"') && /<\/html\s*>/i.test(html);
   }
-  const b = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+  const b = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
   if (file.type === "image/jpeg") return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  if (file.type === "image/webp") return String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP";
   if (file.type === "audio/ogg") return b[0] === 79 && b[1] === 103 && b[2] === 103 && b[3] === 83;
   return (b[0] === 73 && b[1] === 68 && b[2] === 51) || (b[0] === 255 && (b[1] & 224) === 224);
 }
