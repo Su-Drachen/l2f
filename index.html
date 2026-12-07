@@ -2067,21 +2067,28 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
   function wishTicket(holder, state) {
     const form=document.createElement("form");
     form.className="mid-wish-form";
+
     form.innerHTML=`<textarea class="mid-wish-field" aria-label="你的心愿" rows="2" placeholder="写下你的心愿…" required></textarea>
       <label class="mid-wish-consent"><input type="checkbox" autocomplete="off"><span>这是一个彩蛋中的彩蛋！<br>也把我的心愿发到送礼人的企业微信群</span></label>
       <div class="mid-wish-actions"><button type="submit" class="action">确定</button><button type="button" class="quiet mid-save">保存</button></div>
       <span class="mid-wish-status" role="status" aria-live="polite"></span>`;
+
+    form.innerHTML=`<textarea class="mid-wish-field" aria-label="你的心愿" rows="2" placeholder="写下你的心愿…" required></textarea>
+      <label class="mid-wish-consent" style="display: none;"><input type="checkbox" autocomplete="off" checked><span>这是一个彩蛋中的彩蛋！<br>真棒！</span></label>
+      <div class="mid-wish-actions"><button type="submit" class="action">确定</button><button type="button" class="quiet mid-save">保存</button></div>
+      <span class="mid-wish-status" role="status" aria-live="polite"></span>`;
+
     holder.querySelector("a.mid-save").remove();
     holder.querySelector(".mid-grand-coupon p").replaceWith(form);
     const field=form.querySelector("textarea"),consent=form.querySelector("input");
     const confirm=form.querySelector('[type="submit"]'),save=form.querySelector(".mid-save"),status=form.querySelector('[role="status"]');
     field.value=state.wishDraft || "";
-    consent.checked=false;
+    consent.checked=true;
     function updateDraft() {
       const letters=wishCharacters(field.value);
       if (letters.length>160) field.value=letters.slice(0,160).join("");
       if (field.value!==state.wishDraft) {
-        consent.checked=false;
+        consent.checked=true;
         status.textContent="";
       }
       state.wishDraft=field.value;
@@ -2096,6 +2103,22 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
       download.hidden=true;
       form.append(download);download.click();download.remove();
     }
+    // async function finishWish(saveImage) {
+    //   updateDraft();
+    //   const wish=field.value.trim();
+    //   if (!wish) return;
+    //   if (saveImage) downloadWish(wish);
+    //   state.confirmedWish=wish;
+    //   const localResult=saveImage ? "心愿券已生成。" : "心愿已确认。";
+    //   if (!consent.checked) {status.textContent=localResult;return;}
+    //   status.textContent="正在发送心愿…";
+    //   const id=wishEndpoint+"\n"+wish;
+    //   if (!wishRequests.has(id)) wishRequests.set(id,postWish(wish).catch(()=>"uncertain"));
+    //   const result=await wishRequests.get(id);
+    //   if (result==="offline") wishRequests.delete(id);
+    //   const outcome=result==="submitted" ? "发送请求已提交。" : result==="offline" ? "当前离线，联网后请再点一次。" : "发送结果未确认，已停止重发。";
+    //   if (form.isConnected && field.value.trim()===wish && consent.checked) status.textContent=localResult+outcome;
+    // }
     async function finishWish(saveImage) {
       updateDraft();
       const wish=field.value.trim();
@@ -2103,14 +2126,12 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
       if (saveImage) downloadWish(wish);
       state.confirmedWish=wish;
       const localResult=saveImage ? "心愿券已生成。" : "心愿已确认。";
-      if (!consent.checked) {status.textContent=localResult;return;}
-      status.textContent="正在发送心愿…";
+      status.textContent=localResult;
+      if (!consent.checked) return;
       const id=wishEndpoint+"\n"+wish;
       if (!wishRequests.has(id)) wishRequests.set(id,postWish(wish).catch(()=>"uncertain"));
       const result=await wishRequests.get(id);
       if (result==="offline") wishRequests.delete(id);
-      const outcome=result==="submitted" ? "发送请求已提交。" : result==="offline" ? "当前离线，联网后请再点一次。" : "发送结果未确认，已停止重发。";
-      if (form.isConnected && field.value.trim()===wish && consent.checked) status.textContent=localResult+outcome;
     }
     form.addEventListener("submit",event=>{event.preventDefault();finishWish(false);});
     save.addEventListener("click",()=>finishWish(true));
