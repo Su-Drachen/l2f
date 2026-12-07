@@ -1171,6 +1171,18 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
 }
 .mid-secret-win .mid-reels svg {fill:#d9ac52}
 .mid-secret-win .mid-slot-foot i {background:#f4d391;box-shadow:0 0 8px #eac06a77}
+.mid-win-burst {position:absolute;inset:-18px 38px 0 0;overflow:hidden;z-index:2;pointer-events:none}
+.mid-win-burst i {position:absolute;left:50%;top:62%;width:5px;height:9px;border-radius:1px;
+  background:#f4cd76;opacity:0;animation:mid-gold-paper 1.05s ease-out var(--delay) both}
+.mid-win-burst i:nth-child(3n) {height:6px;background:#fff0bc}
+.mid-win-burst i:nth-child(4n) {width:7px;background:#df9894}
+@keyframes mid-gold-paper {
+  0% {opacity:0;transform:translate(0,0) rotate(0)}
+  14% {opacity:1}
+  60% {opacity:1;transform:translate(var(--dx),var(--lift)) rotate(var(--turn))}
+  100% {opacity:0;transform:translate(var(--dx),var(--land)) rotate(280deg)}
+}
+@media(prefers-reduced-motion:reduce){.mid-win-burst{display:none}}
 .mid-coupon {
   position:relative;overflow:hidden;width:min(100%,355px);border:1px solid #c5a875;border-radius:4px;
   background:var(--grain-image),linear-gradient(120deg,#f8edd4,#e9d6b2);
@@ -1198,7 +1210,18 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
 .mid-grand-coupon>span {color:#f0cf91}
 .mid-grand-coupon strong {line-height:1.45;margin:4px 0;color:#ffedbf;overflow-wrap:anywhere}
 .mid-grand-coupon p {color:#fff0d9;overflow-wrap:anywhere}
+.mid-wish-form {display:grid;gap:9px;justify-items:center}
+.mid-prize.mid-wish-prize {width:min(100%,370px);min-width:0}
+.mid-wish-field {box-sizing:border-box;display:block;width:100%;min-height:68px;max-height:160px;
+  resize:vertical;padding:8px 10px;border-radius:3px;border:1px solid #d8b987;
+  color:#4a3830;background:#fff3d7;font:16px/1.45 var(--serif);text-align:left}
+.mid-wish-field::placeholder {color:#795e4f;opacity:1}
+.mid-wish-form .action {min-height:44px;padding:6px 15px}
+.mid-wish-form .action:disabled {opacity:.52}
 @media (max-width:520px) {
+  .mid-coupon.mid-grand-coupon {padding:15px 13px 15px 43px}
+  .mid-grand-coupon .mid-coupon-ribbon {left:12px;width:18px}
+  .mid-grand-coupon .mid-coupon-ribbon::after {width:27px;height:27px;font-size:14px}
   .mid-negative {padding-inline:6px}
   .mid-negative-edge,.mid-negative figcaption {min-height:19px}
   .mid-rail-heading {letter-spacing:0}
@@ -1890,51 +1913,79 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     {icon:"cup",title:"一起喝点什么券",text:"找个靠窗的位置，把最近的事慢慢聊完。"},
     {icon:"camera",title:"再拍一张合照券",text:"下次见面，把我们两个都拍进去。"}
   ];
-  const secretPrize = {grand:true,icon:"star",title:"被你发现啦！",text:"嘿嘿，这张小纸条，是我偷偷塞进摇奖机里的。"};
+  const secretPrize = {grand:true,icon:"star",title:"自选心愿",text:""};
+  const wishSegmenter=typeof Intl!=="undefined" && typeof Intl.Segmenter==="function" ? new Intl.Segmenter("zh",{granularity:"grapheme"}) : null;
+  function wishCharacters(text) {
+    if (wishSegmenter) return Array.from(wishSegmenter.segment(text),item=>item.segment);
+    // Older browsers still keep joined emoji, flag pairs and combining marks together.
+    return text.match(/(?:\r\n|[\u{1f1e6}-\u{1f1ff}]{2}|[\s\S])[\p{M}\u{1f3fb}-\u{1f3ff}\u{e0020}-\u{e007f}]*(?:\u200d.[\p{M}\u{1f3fb}-\u{1f3ff}\u{e0020}-\u{e007f}]*)*/gu) || [];
+  }
+  function wrapWish(ctx, text) {
+    const lines=[];
+    for (const paragraph of text.trim().split(/\r\n|[\r\n\u2028\u2029]/)) {
+      if (!paragraph.trim()) {
+        if (lines.length && lines[lines.length-1]!=="") lines.push("");
+        continue;
+      }
+      let line="";
+      for (const unit of wishCharacters(paragraph)) {
+        const width=/^[，。！？、；：”」）》]$/.test(unit) ? 650 : 618;
+        if (line && ctx.measureText(line+unit).width>width) {
+          lines.push(line);
+          line="";
+        }
+        line+=unit;
+      }
+      lines.push(line);
+    }
+    return lines;
+  }
   function couponImage(prize) {
     const c=document.createElement("canvas");c.width=960;c.height=540;
     const ctx=c.getContext("2d");
+    const wishFont='28px "Microsoft YaHei","PingFang SC","Segoe UI Emoji","Apple Color Emoji",sans-serif';
+    let wishLines=[];
+    if (prize.grand) {
+      ctx.font=wishFont;
+      wishLines=wrapWish(ctx,prize.text);
+      if (wishLines.length>3) c.height+=(wishLines.length-3)*42;
+    }
     ctx.fillStyle="#204335"; ctx.fillRect(0,0,c.width,c.height);
-    for (let row=0;row<5;row++) {
+    for (let row=0;row<Math.ceil(c.height/120);row++) {
       for (let col=0;col<9;col++) printSnowflake(ctx, col*121+(row%2)*55, row*120, 24, "#617764");
     }
     if (prize.grand) {
-      const velvet=ctx.createLinearGradient(48,48,912,492);
+      const paperHeight=c.height-96, bottom=c.height-48;
+      const velvet=ctx.createLinearGradient(48,48,912,bottom);
       velvet.addColorStop(0,"#612632");velvet.addColorStop(.52,"#863846");velvet.addColorStop(1,"#56232e");
-      ctx.fillStyle=velvet;ctx.fillRect(48,48,864,444);
-      ctx.strokeStyle="#dfbf85";ctx.lineWidth=2;ctx.strokeRect(58,58,844,424);ctx.strokeRect(65,65,830,410);
+      ctx.fillStyle=velvet;ctx.fillRect(48,48,864,paperHeight);
+      ctx.strokeStyle="#dfbf85";ctx.lineWidth=2;ctx.strokeRect(58,58,844,paperHeight-20);ctx.strokeRect(65,65,830,paperHeight-34);
       const foil=ctx.createLinearGradient(98,0,171,0);
       foil.addColorStop(0,"#b68b55");foil.addColorStop(.3,"#ecd098");foil.addColorStop(.57,"#f6dfae");foil.addColorStop(1,"#b58c58");
-      ctx.fillStyle=foil;ctx.fillRect(98,48,73,444);
+      ctx.fillStyle=foil;ctx.fillRect(98,48,73,paperHeight);
       ctx.strokeStyle="#a47e4b";ctx.lineWidth=1;
-      for (const x of [103,166]) {ctx.beginPath();ctx.moveTo(x,48);ctx.lineTo(x,492);ctx.stroke();}
-      for (const y of [98,163,376,441]) printSnowflake(ctx,134,y,13,"#a47c4e");
+      for (const x of [103,166]) {ctx.beginPath();ctx.moveTo(x,48);ctx.lineTo(x,bottom);ctx.stroke();}
+      for (const y of [98,163,c.height-164,c.height-99]) printSnowflake(ctx,134,y,13,"#a47c4e");
       // An embossed heart seal fastens the ribbon across the folded note.
+      ctx.save();ctx.translate(0,(c.height-540)/2);
       ctx.beginPath();ctx.arc(134,270,42,0,Math.PI*2);ctx.fillStyle="#e7c78a";ctx.fill();ctx.stroke();
       ctx.beginPath();ctx.arc(134,270,36,0,Math.PI*2);ctx.stroke();
       ctx.beginPath();ctx.moveTo(134,287);
       ctx.bezierCurveTo(98,264,125,244,134,260);
       ctx.bezierCurveTo(145,243,169,264,134,287);
-      ctx.fillStyle="#79343e";ctx.fill();
+      ctx.fillStyle="#79343e";ctx.fill();ctx.restore();
       const center=533;
       ctx.textAlign="center";ctx.fillStyle="#f1d292";ctx.font='23px "Microsoft YaHei",sans-serif';
-      ctx.fillText("隐藏彩蛋",center,153);
+      ctx.fillText("隐藏大奖",center,153);
       ctx.strokeStyle="#c9a575";ctx.beginPath();
       ctx.moveTo(center-110,145);ctx.lineTo(center-67,145);
       ctx.moveTo(center+67,145);ctx.lineTo(center+110,145);ctx.stroke();
       ctx.fillStyle="#ffedc4";ctx.font='bold 51px "Songti SC","SimSun",serif';
       ctx.fillText(prize.title,center,232,620);
-      ctx.font='27px "Microsoft YaHei",sans-serif';ctx.fillStyle="#fff0da";
-      const lines=[];let line="";
-      for (const ch of prize.text) {
-        if (line && ctx.measureText(line+ch).width>610 && !/[，。！？、；：”」]/.test(ch)) {
-          lines.push(line);line="";
-        }
-        line+=ch;
-      }
-      if (line) lines.push(line);
-      lines.forEach((words,i)=>ctx.fillText(words,center,317+(i-(lines.length-1)/2)*39,650));
-      printSnowflake(ctx,center,413,14,"#dbba80");
+      ctx.fillStyle="#fff0da";ctx.font=wishFont;
+      const firstBaseline=320-Math.min(2,wishLines.length-1)*21;
+      wishLines.forEach((line,i)=>ctx.fillText(line,center,firstBaseline+i*42,650));
+      printSnowflake(ctx,center,c.height-127,14,"#dbba80");
       return c.toDataURL("image/png");
     }
     ctx.fillStyle="#f5e9cd";ctx.fillRect(48,48,864,444);
@@ -1952,6 +2003,49 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     ctx.fillStyle="#67513e";ctx.font='22px "Microsoft YaHei", sans-serif';ctx.fillText("下次见面可用 · 两人同行",center,424);
     return c.toDataURL("image/png");
   }
+  function wishTicket(holder, state) {
+    const form=document.createElement("form");
+    form.className="mid-wish-form";
+    form.innerHTML='<textarea class="mid-wish-field" aria-label="你的心愿" rows="2" placeholder="写下你的心愿…" required></textarea><button type="submit" class="action mid-save">保存心愿券</button>';
+    holder.querySelector("a.mid-save").remove();
+    holder.querySelector(".mid-grand-coupon p").replaceWith(form);
+    const field=form.querySelector("textarea"),submit=form.querySelector("button");
+    field.value=state.wishDraft || "";
+    function updateDraft() {
+      const letters=wishCharacters(field.value);
+      if (letters.length>160) field.value=letters.slice(0,160).join("");
+      state.wishDraft=field.value;
+      submit.disabled=!field.value.trim();
+    }
+    field.addEventListener("input",event=>{if (!event.isComposing) updateDraft();});
+    field.addEventListener("compositionend",updateDraft);
+    form.addEventListener("submit",event=>{
+      event.preventDefault();
+      updateDraft();
+      const wish=field.value.trim();
+      if (!wish) return;
+      const download=document.createElement("a");
+      download.download="自选心愿券.png";
+      download.href=couponImage({...secretPrize,text:wish});
+      download.hidden=true;
+      form.append(download);download.click();download.remove();
+    });
+    updateDraft();
+  }
+  function celebrateWish(machine) {
+    const shower=document.createElement("div");
+    shower.className="mid-win-burst";shower.setAttribute("aria-hidden","true");
+    for(let i=0;i<18;i++) {
+      const piece=document.createElement("i"),side=i%2===0?-1:1;
+      const lift=-35-(i*37%64);
+      piece.style.setProperty("--dx",side*(16+i*41%111)+"px");
+      piece.style.setProperty("--lift",lift+"px");
+      piece.style.setProperty("--land",lift+25+i*19%46+"px");
+      piece.style.setProperty("--turn",side*(35+i*27%180)+"deg");
+      piece.style.setProperty("--delay",i%5*24+"ms");shower.append(piece);
+    }
+    machine.append(shower);setTimeout(()=>shower.remove(),1250);
+  }
   scenes[8] = function slot(root, api) {
     root.innerHTML='<section class="mid-scene mid-slot-scene">'+header("摇一份约会礼物","圣诞市集 · 两个人的礼物铺")+
       '<div class="mid-machine"><div class="mid-slot-body"><div class="mid-shop-awning" aria-hidden="true"></div><i class="mid-rivet r1"></i><i class="mid-rivet r2"></i><i class="mid-rivet r3"></i><i class="mid-rivet r4"></i><div class="mid-slot-name"><span>✦</span> 约 会 机 <span>✦</span></div><div class="mid-reels" aria-hidden="true"><i></i><i></i><i></i></div><div class="mid-slot-foot" aria-hidden="true"><i></i></div></div><button type="button" class="mid-lever" aria-label="拉动摇杆，抽取约会券"><span></span></button></div>'+
@@ -1963,15 +2057,18 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     function receipt(prize) {
       reels.forEach(el=>{el.innerHTML=icon(prize.icon);});
       machine.classList.toggle("mid-secret-win", Boolean(prize.grand));
+      prizeEl.classList.toggle("mid-wish-prize", Boolean(prize.grand));
       hint.hidden=true;
-      const label = prize.grand ? "隐藏彩蛋" : "圣诞约会兑换券";
+      const label = prize.grand ? "隐藏大奖" : "圣诞约会兑换券";
       prizeEl.innerHTML = '<div class="mid-coupon'+(prize.grand ? ' mid-grand-coupon' : '')+'"><i class="mid-coupon-ribbon" aria-hidden="true"></i><span>'+icon(prize.grand ? "star" : "present")+' '+label+'</span><strong></strong><p></p></div><a class="quiet mid-save"></a>';
       prizeEl.querySelector("strong").textContent = prize.title;
       prizeEl.querySelector("p").textContent = prize.text;
       const link=prizeEl.querySelector(".mid-save");
-      link.textContent = prize.grand ? "保存秘密纸条" : "保存约会券";
-      link.download = prize.title + ".png";
-      link.href=couponImage(prize);
+      if (prize.grand) wishTicket(prizeEl,api.state);
+      else {
+        link.textContent="保存约会券";link.download=prize.title+".png";
+        link.href=couponImage(prize);
+      }
       api.done();
     }
     function spin() {
@@ -1999,6 +2096,7 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
         else api.state.prize = Math.floor(Math.random()*prizes.length);
         machine.classList.remove("mid-spinning");lever.disabled=false;busy=false;
         receipt(secretSpin ? secretPrize : prizes[api.state.prize]);
+        if (secretSpin && !still) celebrateWish(machine);
         if (restoreFocus && document.activeElement === document.body) lever.focus({preventScroll:true});
       },85);
     }
