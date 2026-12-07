@@ -1,7 +1,7 @@
 "use strict";
 
 // Change BUILD with the album's contents. The worker itself is fetched by the browser.
-const BUILD = "d0664a73cde8d8a6";
+const BUILD = "7f8cf3107e6cb3a0";
 const base = self.registration.scope;
 const prefix = "l2f-album::" + encodeURIComponent(base) + "::";
 const current = prefix + BUILD;
@@ -144,8 +144,8 @@ async function retireOldCaches() {
 
 self.addEventListener("install", event => {
   // First install activates promptly so the preparation screen can show progress.
-  // Updates must be complete before activation; open tabs keep their previous worker.
-  if (self.registration.active) event.waitUntil(prepare());
+  // Switch future navigations to the complete new pack, even with an older tab open.
+  if (self.registration.active) event.waitUntil(prepare().then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", event => {
   event.waitUntil(retireOldCaches().then(() => self.clients.claim()));
