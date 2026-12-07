@@ -2067,17 +2067,14 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
   function wishTicket(holder, state) {
     const form=document.createElement("form");
     form.className="mid-wish-form";
-
-    form.innerHTML=`<textarea class="mid-wish-field" aria-label="你的心愿" rows="2" placeholder="写下你的心愿…" required></textarea>
-      <label class="mid-wish-consent"><input type="checkbox" autocomplete="off"><span>这是一个彩蛋中的彩蛋！<br>也把我的心愿发到送礼人的企业微信群</span></label>
-      <div class="mid-wish-actions"><button type="submit" class="action">确定</button><button type="button" class="quiet mid-save">保存</button></div>
-      <span class="mid-wish-status" role="status" aria-live="polite"></span>`;
-
+    // form.innerHTML=`<textarea class="mid-wish-field" aria-label="你的心愿" rows="2" placeholder="写下你的心愿…" required></textarea>
+    //   <label class="mid-wish-consent"><input type="checkbox" autocomplete="off"><span>这是一个彩蛋中的彩蛋！<br>也把我的心愿发到送礼人的企业微信群</span></label>
+    //   <div class="mid-wish-actions"><button type="submit" class="action">确定</button><button type="button" class="quiet mid-save">保存</button></div>
+    //   <span class="mid-wish-status" role="status" aria-live="polite"></span>`;
     form.innerHTML=`<textarea class="mid-wish-field" aria-label="你的心愿" rows="2" placeholder="写下你的心愿…" required></textarea>
       <label class="mid-wish-consent" style="display: none;"><input type="checkbox" autocomplete="off" checked><span>这是一个彩蛋中的彩蛋！<br>真棒！</span></label>
       <div class="mid-wish-actions"><button type="submit" class="action">确定</button><button type="button" class="quiet mid-save">保存</button></div>
       <span class="mid-wish-status" role="status" aria-live="polite"></span>`;
-
     holder.querySelector("a.mid-save").remove();
     holder.querySelector(".mid-grand-coupon p").replaceWith(form);
     const field=form.querySelector("textarea"),consent=form.querySelector("input");
