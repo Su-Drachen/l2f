@@ -1166,6 +1166,11 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
 }
 .mid-slot-foot {display:flex;justify-content:center;padding:3px 0}
 .mid-slot-foot i {height:8px;width:52%;border:2px solid #9b8055;border-radius:5px;background:#211e1b;box-shadow:0 1px #d5af76}
+.mid-secret-win .mid-reels i {
+  color:#7e4e22;background:linear-gradient(#c9a160,#fff1c3 38%,#f9df9c 70%,#c29759);
+}
+.mid-secret-win .mid-reels svg {fill:#d9ac52}
+.mid-secret-win .mid-slot-foot i {background:#f4d391;box-shadow:0 0 8px #eac06a77}
 .mid-coupon {
   position:relative;overflow:hidden;width:min(100%,355px);border:1px solid #c5a875;border-radius:4px;
   background:var(--grain-image),linear-gradient(120deg,#f8edd4,#e9d6b2);
@@ -1173,6 +1178,26 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
 }
 .mid-coupon>span {color:#82414a}
 .mid-coupon-ribbon {position:absolute;inset:0 auto 0 12px;width:15px;background:linear-gradient(90deg,#803942 12%,#e0bc83 13% 19%,#953e49 20% 78%,#e0bc83 80% 86%,#79313d 88%)}
+.mid-coupon.mid-grand-coupon {
+  width:min(100%,370px);padding:18px 16px 18px 65px;min-width:0;
+  color:#fff2d8;border:1px solid #f4d597;
+  background:var(--grain-image),linear-gradient(123deg,#642633,#863845 55%,#56232e);
+  box-shadow:inset 0 0 0 4px #682c36,inset 0 0 0 5px #cfae71,0 4px 14px #20101454;
+}
+.mid-grand-coupon .mid-coupon-ribbon {
+  left:16px;width:30px;overflow:visible;border-inline:1px solid #d9b076;
+  background:repeating-linear-gradient(135deg,#fff2bd2e 0 1px,transparent 1px 4px),
+    linear-gradient(90deg,#b78a53,#e7c98c 28%,#f4dcaa 50%,#cfa86e 82%,#b3874e);
+}
+.mid-grand-coupon .mid-coupon-ribbon::after {
+  content:"♥";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-8deg);
+  display:grid;place-items:center;width:36px;height:36px;border:3px double #a37948;border-radius:50%;
+  color:#7a343d;background:linear-gradient(145deg,#fff1bb,#dfbc7c);box-shadow:0 1px 3px #4c232c77;
+  font:18px/1 Georgia,serif;
+}
+.mid-grand-coupon>span {color:#f0cf91}
+.mid-grand-coupon strong {line-height:1.45;margin:4px 0;color:#ffedbf;overflow-wrap:anywhere}
+.mid-grand-coupon p {color:#fff0d9;overflow-wrap:anywhere}
 @media (max-width:520px) {
   .mid-negative {padding-inline:6px}
   .mid-negative-edge,.mid-negative figcaption {min-height:19px}
@@ -1865,12 +1890,52 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     {icon:"cup",title:"一起喝点什么券",text:"找个靠窗的位置，把最近的事慢慢聊完。"},
     {icon:"camera",title:"再拍一张合照券",text:"下次见面，把我们两个都拍进去。"}
   ];
+  const secretPrize = {grand:true,icon:"star",title:"被你发现啦！",text:"嘿嘿，这张小纸条，是我偷偷塞进摇奖机里的。"};
   function couponImage(prize) {
     const c=document.createElement("canvas");c.width=960;c.height=540;
     const ctx=c.getContext("2d");
     ctx.fillStyle="#204335"; ctx.fillRect(0,0,c.width,c.height);
     for (let row=0;row<5;row++) {
       for (let col=0;col<9;col++) printSnowflake(ctx, col*121+(row%2)*55, row*120, 24, "#617764");
+    }
+    if (prize.grand) {
+      const velvet=ctx.createLinearGradient(48,48,912,492);
+      velvet.addColorStop(0,"#612632");velvet.addColorStop(.52,"#863846");velvet.addColorStop(1,"#56232e");
+      ctx.fillStyle=velvet;ctx.fillRect(48,48,864,444);
+      ctx.strokeStyle="#dfbf85";ctx.lineWidth=2;ctx.strokeRect(58,58,844,424);ctx.strokeRect(65,65,830,410);
+      const foil=ctx.createLinearGradient(98,0,171,0);
+      foil.addColorStop(0,"#b68b55");foil.addColorStop(.3,"#ecd098");foil.addColorStop(.57,"#f6dfae");foil.addColorStop(1,"#b58c58");
+      ctx.fillStyle=foil;ctx.fillRect(98,48,73,444);
+      ctx.strokeStyle="#a47e4b";ctx.lineWidth=1;
+      for (const x of [103,166]) {ctx.beginPath();ctx.moveTo(x,48);ctx.lineTo(x,492);ctx.stroke();}
+      for (const y of [98,163,376,441]) printSnowflake(ctx,134,y,13,"#a47c4e");
+      // An embossed heart seal fastens the ribbon across the folded note.
+      ctx.beginPath();ctx.arc(134,270,42,0,Math.PI*2);ctx.fillStyle="#e7c78a";ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.arc(134,270,36,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(134,287);
+      ctx.bezierCurveTo(98,264,125,244,134,260);
+      ctx.bezierCurveTo(145,243,169,264,134,287);
+      ctx.fillStyle="#79343e";ctx.fill();
+      const center=533;
+      ctx.textAlign="center";ctx.fillStyle="#f1d292";ctx.font='23px "Microsoft YaHei",sans-serif';
+      ctx.fillText("隐藏彩蛋",center,153);
+      ctx.strokeStyle="#c9a575";ctx.beginPath();
+      ctx.moveTo(center-110,145);ctx.lineTo(center-67,145);
+      ctx.moveTo(center+67,145);ctx.lineTo(center+110,145);ctx.stroke();
+      ctx.fillStyle="#ffedc4";ctx.font='bold 51px "Songti SC","SimSun",serif';
+      ctx.fillText(prize.title,center,232,620);
+      ctx.font='27px "Microsoft YaHei",sans-serif';ctx.fillStyle="#fff0da";
+      const lines=[];let line="";
+      for (const ch of prize.text) {
+        if (line && ctx.measureText(line+ch).width>610 && !/[，。！？、；：”」]/.test(ch)) {
+          lines.push(line);line="";
+        }
+        line+=ch;
+      }
+      if (line) lines.push(line);
+      lines.forEach((words,i)=>ctx.fillText(words,center,317+(i-(lines.length-1)/2)*39,650));
+      printSnowflake(ctx,center,413,14,"#dbba80");
+      return c.toDataURL("image/png");
     }
     ctx.fillStyle="#f5e9cd";ctx.fillRect(48,48,864,444);
     ctx.strokeStyle="#ad8a58";ctx.lineWidth=2;ctx.strokeRect(63,63,834,414);
@@ -1892,38 +1957,58 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
       '<div class="mid-machine"><div class="mid-slot-body"><div class="mid-shop-awning" aria-hidden="true"></div><i class="mid-rivet r1"></i><i class="mid-rivet r2"></i><i class="mid-rivet r3"></i><i class="mid-rivet r4"></i><div class="mid-slot-name"><span>✦</span> 约 会 机 <span>✦</span></div><div class="mid-reels" aria-hidden="true"><i></i><i></i><i></i></div><div class="mid-slot-foot" aria-hidden="true"><i></i></div></div><button type="button" class="mid-lever" aria-label="拉动摇杆，抽取约会券"><span></span></button></div>'+
       '<p class="hint mid-slot-hint">向下拉动右边的摇杆，或轻点红球。</p><div class="mid-prize" aria-live="polite"></div></section>';
     const machine=root.querySelector(".mid-machine"), reels=[...root.querySelectorAll(".mid-reels i")], lever=root.querySelector(".mid-lever"), prizeEl=root.querySelector(".mid-prize"), hint=root.querySelector(".mid-slot-hint");
-    let busy=false,startY=null;
-    function receipt(index) {
-      const p=prizes[index];
-      reels.forEach(el=>{el.innerHTML=icon(p.icon);});
+    // The last ticket stays in the tray. The streak belongs to this visit.
+    let completedDraws = 0;
+    let busy = false, startY = null, pulled = false;
+    function receipt(prize) {
+      reels.forEach(el=>{el.innerHTML=icon(prize.icon);});
+      machine.classList.toggle("mid-secret-win", Boolean(prize.grand));
       hint.hidden=true;
-      prizeEl.innerHTML='<div class="mid-coupon"><i class="mid-coupon-ribbon" aria-hidden="true"></i><span>'+icon("present")+' 圣诞约会兑换券</span><strong>'+p.title+'</strong><p>'+p.text+'</p></div><a class="quiet mid-save" download="'+p.title+'.png">保存约会券</a>';
+      const label = prize.grand ? "隐藏彩蛋" : "圣诞约会兑换券";
+      prizeEl.innerHTML = '<div class="mid-coupon'+(prize.grand ? ' mid-grand-coupon' : '')+'"><i class="mid-coupon-ribbon" aria-hidden="true"></i><span>'+icon(prize.grand ? "star" : "present")+' '+label+'</span><strong></strong><p></p></div><a class="quiet mid-save"></a>';
+      prizeEl.querySelector("strong").textContent = prize.title;
+      prizeEl.querySelector("p").textContent = prize.text;
       const link=prizeEl.querySelector(".mid-save");
-      link.href=couponImage(p);
+      link.textContent = prize.grand ? "保存秘密纸条" : "保存约会券";
+      link.download = prize.title + ".png";
+      link.href=couponImage(prize);
       api.done();
     }
     function spin() {
       if(busy||!api.active())return;
       busy=true;startY=null;
-      lever.disabled=true;machine.classList.add("mid-spinning");
+      const restoreFocus = document.activeElement === lever;
+      lever.disabled=true;machine.classList.remove("mid-secret-win");machine.classList.add("mid-spinning");
       hint.hidden=false;hint.textContent="咔哒……你的圣诞礼物要出来了。";prizeEl.replaceChildren();
-      const index = Number.isInteger(api.state.prize) ? (api.state.prize+1+Math.floor(Math.random()*(prizes.length-1)))%prizes.length : Math.floor(Math.random()*prizes.length);
+      const secretSpin = completedDraws + 1 === 6;
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const lastTurn = still ? 1 : secretSpin ? 12 : 9;
       let turns=0;
       const timer=setInterval(()=>{
         if(!api.active()||!machine.isConnected){clearInterval(timer);return;}
         turns++;
-        reels.forEach((el,j)=>{el.innerHTML=icon(prizes[(turns+j)%prizes.length].icon);});
-        if(turns>=9){
-          clearInterval(timer);machine.classList.remove("mid-spinning");lever.disabled=false;
-          api.state.prize=index;busy=false;receipt(index);
+        if(turns < lastTurn) {
+          reels.forEach((el,j)=>{el.innerHTML=icon(prizes[(turns+j)%prizes.length].icon);});
+          return;
         }
+        clearInterval(timer);
+        completedDraws++;
+        const previous = api.state.prize;
+        if (secretSpin) api.state.prize = "secret";
+        else if (Number.isInteger(previous)) api.state.prize = (previous + 1 + Math.floor(Math.random()*(prizes.length-1))) % prizes.length;
+        else api.state.prize = Math.floor(Math.random()*prizes.length);
+        machine.classList.remove("mid-spinning");lever.disabled=false;busy=false;
+        receipt(secretSpin ? secretPrize : prizes[api.state.prize]);
+        if (restoreFocus && document.activeElement === document.body) lever.focus({preventScroll:true});
       },85);
     }
-    lever.addEventListener("pointerdown",e=>{if(e.button!==0)return;startY=e.clientY;lever.setPointerCapture(e.pointerId);});
-    lever.addEventListener("pointermove",e=>{if(startY!==null&&e.clientY-startY>19)spin();});
+    lever.addEventListener("pointerdown",e=>{if(!e.isPrimary||e.button!==0)return;pulled=false;startY=e.clientY;lever.setPointerCapture(e.pointerId);});
+    lever.addEventListener("pointermove",e=>{if(e.isPrimary&&startY!==null&&e.clientY-startY>19){pulled=true;spin();}});
     lever.addEventListener("lostpointercapture",()=>{startY=null;});
-    lever.addEventListener("click",spin);
-    if(Number.isInteger(api.state.prize))receipt(api.state.prize);
+    lever.addEventListener("keydown",e=>{if(e.repeat && (e.key==="Enter" || e.key===" "))e.preventDefault();});
+    lever.addEventListener("click",e=>{if(!pulled || e.detail===0)spin();});
+    if(api.state.prize === "secret")receipt(secretPrize);
+    else if(Number.isInteger(api.state.prize))receipt(prizes[api.state.prize]);
     else reels.forEach((el,i)=>{el.innerHTML=icon(["spruce","present","star"][i]);});
   };
 })();
