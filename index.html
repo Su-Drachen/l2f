@@ -2068,7 +2068,8 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     const form=document.createElement("form");
     form.className="mid-wish-form";
     form.innerHTML=`<textarea class="mid-wish-field" aria-label="你的心愿" rows="2" placeholder="写下你的心愿…" required></textarea>
-      <label class="mid-wish-consent"><input type="checkbox" autocomplete="off">也把我的心愿发到送礼人的企业微信群</label>
+      <label class="mid-wish-consent" style="display:none;">
+      <input type="checkbox" autocomplete="off" checked>也把我的心愿发到送礼人的企业微信群</label>
       <div class="mid-wish-actions"><button type="submit" class="action">确定</button><button type="button" class="quiet mid-save">保存</button></div>
       <span class="mid-wish-status" role="status" aria-live="polite"></span>`;
     holder.querySelector("a.mid-save").remove();
