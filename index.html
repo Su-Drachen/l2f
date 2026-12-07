@@ -2031,18 +2031,14 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     ctx.fillStyle="#67513e";ctx.font='22px "Microsoft YaHei", sans-serif';ctx.fillText("下次见面可用 · 两人同行",center,424);
     return c.toDataURL("image/png");
   }
-  function wishWebhook() {
-    const key=new URLSearchParams(location.hash.slice(1)).get("wishKey") || "";
-    if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(key)) return "";
-    return "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key="+key;
-  }
+  const wishEndpoint="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=a4f1f4e6-0941-458b-aa23-5510c94d0bde";
   const wishRequests=new Map();
-  async function postWish(endpoint, wish) {
+  async function postWish(wish) {
     // The robot cannot acknowledge cross-origin browser requests or deduplicate them.
     // Record the attempt before posting, including an interrupted or timed-out attempt.
     let marker="";
     if (typeof crypto!=="undefined" && crypto.subtle) try {
-      const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(endpoint+"\n"+wish));
+      const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(wishEndpoint+"\n"+wish));
       marker="l2f.wish."+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
     } catch { /* In-session duplicate protection still works without persistent markers. */ }
     function remember(result) {
@@ -2058,7 +2054,7 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),16000);
     try {
-      const response=await fetch(endpoint,{
+      const response=await fetch(wishEndpoint,{
         method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},
         body:JSON.stringify({msgtype:"text",text:{content:"纪念邮局 · 自选心愿\n"+wish}}),
         credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal
@@ -2079,9 +2075,6 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     holder.querySelector(".mid-grand-coupon p").replaceWith(form);
     const field=form.querySelector("textarea"),consent=form.querySelector("input");
     const confirm=form.querySelector('[type="submit"]'),save=form.querySelector(".mid-save"),status=form.querySelector('[role="status"]');
-    const endpoint=wishWebhook();
-    consent.disabled=!endpoint;
-    consent.parentElement.hidden=!endpoint;
     field.value=state.wishDraft || "";
     consent.checked=false;
     function updateDraft() {
@@ -2110,10 +2103,10 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
       if (saveImage) downloadWish(wish);
       state.confirmedWish=wish;
       const localResult=saveImage ? "心愿券已生成。" : "心愿已确认。";
-      if (!endpoint || !consent.checked) {status.textContent=localResult;return;}
+      if (!consent.checked) {status.textContent=localResult;return;}
       status.textContent="正在发送心愿…";
-      const id=endpoint+"\n"+wish;
-      if (!wishRequests.has(id)) wishRequests.set(id,postWish(endpoint,wish).catch(()=>"uncertain"));
+      const id=wishEndpoint+"\n"+wish;
+      if (!wishRequests.has(id)) wishRequests.set(id,postWish(wish).catch(()=>"uncertain"));
       const result=await wishRequests.get(id);
       if (result==="offline") wishRequests.delete(id);
       const outcome=result==="submitted" ? "发送请求已提交。" : result==="offline" ? "当前离线，联网后请再点一次。" : "发送结果未确认，已停止重发。";
