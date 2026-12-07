@@ -1,7 +1,7 @@
 "use strict";
 
 // Change BUILD with the album's contents. The worker itself is fetched by the browser.
-const BUILD = "ba21776696a657f9";
+const BUILD = "37fe228ee1171a72";
 const base = self.registration.scope;
 const prefix = "l2f-album::" + encodeURIComponent(base) + "::";
 const current = prefix + BUILD;
@@ -12,6 +12,7 @@ const marker = absolute(".album-cache-complete");
 const files = [
   ["index.html", "text/html"],
   ["winter-sprig.webp", "image/webp"],
+  ["sound-kitten.webp", "image/webp"],
   ...Array.from({length: 9}, (_, i) => ["photos/" + (i + 1) + ".jpg", "image/jpeg"]),
   ["发如雪.mp3", "audio/mpeg"],
   ["music.ogg", "audio/ogg"]

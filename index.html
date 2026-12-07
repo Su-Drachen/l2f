@@ -109,10 +109,10 @@ button { touch-action:manipulation }
 #announce {top:0;left:0}
 dialog { color:#f2ead9;background:var(--grain-image),#233039;border:1px solid #a48f6a;border-radius:10px;padding:22px;width:min(440px,94vw);max-height:88svh;box-shadow:0 30px 90px #071014b0 }
 dialog::backdrop{background:#0c151cc4;backdrop-filter:blur(5px)}
-#menu:not([open]){display:none}
+#menu:not([open]),#sound-welcome:not([open]){display:none}
 .menu-shade {position:fixed;inset:0;z-index:20;background:#0c151cc4}
 .menu-fallback-open {overflow:hidden}
-.menu-fallback-open #menu[open] {display:block;position:fixed;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;z-index:21;max-height:88vh;overflow:auto;overscroll-behavior:contain}
+.menu-fallback-open #menu[open],.menu-fallback-open #sound-welcome[open] {display:block;position:fixed;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;z-index:21;max-height:88vh;overflow:auto;overscroll-behavior:contain}
 .menu-head {display:flex;align-items:center;justify-content:space-between;gap:10px}.menu-head h2{font:25px var(--serif);margin:0}
 #menu-list{padding:0;margin:22px 0 0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #menu-list button {width:100%;min-height:48px;border:1px solid #ac997649;background:#f2e1ba09;color:#e9dfc9;text-align:left;padding:8px 10px;border-radius:4px;font-size:15px}
@@ -717,7 +717,7 @@ dialog::backdrop{background:#0c151cc4;backdrop-filter:blur(5px)}
 .prepare-card progress::-webkit-progress-bar{background:#65706c66}.prepare-card progress::-webkit-progress-value{background:#dcc295;transition:width .18s}.prepare-card progress::-moz-progress-bar{background:#dcc295}
 .prepare-actions {display:flex;justify-content:center;flex-wrap:wrap;gap:9px}
 /* Keep the catalogue inside the visible area when the browser chrome or cutout takes space. */
-#menu {
+#menu, #sound-welcome {
   inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 16px);
   max-height:calc(100vh - var(--safe-top) - var(--safe-bottom) - 16px);
@@ -1082,7 +1082,15 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
   height:4px;
   background:repeating-linear-gradient(90deg,transparent 0 7px,#675b47 7px 13px,transparent 13px 19px);
 }
-.mid-negative img {border:2px solid #534b3b;border-radius:3px}
+.mid-film-image {display:block;overflow:hidden;border:2px solid #534b3b;border-radius:3px;background:#63513e}
+.mid-film-image img {box-shadow:none}
+.mid-negative:not(.mid-projected) .mid-film-image img {opacity:.82}
+@media (prefers-reduced-motion:no-preference) {
+  .mid-film-image img {transition:opacity .32s ease,transform .36s ease-out}
+  .mid-negative:not(.mid-projected) .mid-film-image img {transform:scale(1.022)}
+  .mid-film-caption {display:inline-block;animation:mid-caption-in .24s ease-out both}
+  @keyframes mid-caption-in {from {opacity:.35;transform:translateX(var(--caption-start,0px))}}
+}
 .mid-negative-edge,.mid-negative figcaption {min-height:22px}
 .mid-negative figcaption>.mid-icon {width:16px;height:16px}
 .mid-negative.mid-projected {box-shadow:inset 0 0 0 2px #edca74}
@@ -1262,6 +1270,29 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
   .fn-bauble:nth-of-type(even) { --height:9px; }
   .fn-note-stamp { width:36px; height:32px; margin-bottom:4px; }
 }
+#sound-welcome {
+  width:min(316px,88vw);padding:23px 22px 21px;text-align:center;color:#533e32;
+  border:1px solid #b89866;border-radius:6px;
+  background:var(--grain-image),radial-gradient(ellipse at 44% 32%,#fff7e0,#f1dfbb 80%);
+  box-shadow:inset 0 0 0 5px #f2e3c4,inset 0 0 0 6px #b8945c99,0 20px 65px #0a1b1799;
+}
+#sound-welcome::before {
+  content:"";position:absolute;inset:10px 18px auto;height:3px;
+  background:repeating-linear-gradient(120deg,#874049 0 7px,transparent 7px 12px,#58755b 12px 19px,transparent 19px 25px);opacity:.73;
+}
+#sound-welcome::backdrop {background:#0c221cc9;backdrop-filter:blur(3px)}
+.welcome-sticker {display:block;width:auto;max-width:78%;height:clamp(100px,20vh,150px);object-fit:contain;margin:0 auto;transform:rotate(-3deg)}
+#sound-welcome[open] .welcome-sticker {animation:sticker-hello .5s ease-out both}
+@keyframes sticker-hello {
+  from {transform:translateY(4px) rotate(-8deg) scale(.95)}
+  60% {transform:translateY(-2px) rotate(1deg)}
+  to {transform:rotate(-3deg)}
+}
+#sound-welcome h2 {margin:6px 0 15px;color:#63333a;font:600 clamp(24px,5.7vw,31px)/1.25 var(--serif);letter-spacing:.07em}
+#welcome-play {min-width:112px;min-height:44px}
+#welcome-play:focus-visible {outline:2px solid #75414a;outline-offset:3px}
+@media (max-height:370px) {.welcome-sticker {height:76px}#sound-welcome {padding-block:16px}#sound-welcome h2 {margin:2px 0 8px}}
+@media (prefers-reduced-motion:reduce) {#sound-welcome[open] .welcome-sticker {animation:none}}
 </style>
 </head>
 <body>
@@ -1339,6 +1370,11 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
 
 
   <div id="menu-shade" class="menu-shade" aria-hidden="true" hidden></div>
+  <dialog id="sound-welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <img class="welcome-sticker" src="sound-kitten.webp" alt="系着红围巾的小猫捧着耳机听歌" draggable="false">
+    <h2 id="welcome-title">打开声音哦</h2>
+    <button id="welcome-play" class="action" type="button">好呀</button>
+  </dialog>
   <dialog id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title"><div class="menu-head"><h2 id="menu-title">圣诞邮票册</h2><button id="close-menu" class="quiet" type="button">关闭</button></div><ol id="menu-list"></ol></dialog>
   <p class="sr-only" id="announce" aria-live="polite"></p>
   <script>
@@ -1561,7 +1597,7 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     root.innerHTML = '<section class="mid-scene mid-film-scene">' + header("放映我们的冬夜幻灯", "生活的底片") +
       '<div class="mid-film-projector"><div class="mid-canister" aria-hidden="true"><i></i>' + icon("spruce") + '<span>COLOR<br>400</span><b>35 MM</b></div>' +
       '<div class="mid-film-window"><div class="mid-film-track" tabindex="0" role="group" aria-label="日常胶片，左右滚动或使用方向键">' +
-      Array.from({length:total}, (_, i) => '<figure class="mid-negative"><div class="mid-negative-edge"><span>NOËL · 35 MM</span><span>' + pad(i+1) + ' A ▸</span></div><img draggable="false" src="' + api.photo(i+2) + '" alt="日常照片 ' + (i+1) + '"><figcaption>' + icon("spruce") + '<span>FRAME ' + pad(i+1) + '</span></figcaption></figure>').join("") +
+      Array.from({length:total}, (_, i) => '<figure class="mid-negative"><div class="mid-negative-edge"><span>NOËL · 35 MM</span><span>' + pad(i+1) + ' A ▸</span></div><span class="mid-film-image"><img draggable="false" src="' + api.photo(i+2) + '" alt="日常照片 ' + (i+1) + '"></span><figcaption>' + icon("spruce") + '<span>FRAME ' + pad(i+1) + '</span></figcaption></figure>').join("") +
       '</div></div></div><div class="mid-film-nav"><button class="mid-round" type="button" data-prev aria-label="上一张胶片">‹</button><output aria-live="polite"></output><button class="mid-round" type="button" data-next aria-label="下一张胶片">›</button></div>' +
       '<div class="mid-film-note" aria-live="polite"></div></section>';
     const track = root.querySelector(".mid-film-track");
@@ -1572,61 +1608,101 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     const note = root.querySelector(".mid-film-note");
     let at = -1;
     let drag = null;
+    let destination = null, animation = 0;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    function controls(i) {
+      prev.disabled = i === 0;
+      next.disabled = i === total - 1;
+    }
     const set = (i) => {
+      controls(i);
       if (i === at) return;
+      const previous = at;
       at = i;
       frames.forEach((frame, index) => frame.classList.toggle("mid-projected", index === at));
       api.state.frame = at;
       output.textContent = pad(at+1) + " / " + pad(total);
       const line = snippets[i];
-      note.replaceChildren();
+      const caption = document.createElement("span");
+      if (previous >= 0) {
+        caption.className = "mid-film-caption";
+        caption.style.setProperty("--caption-start", i > previous ? "5px" : "-5px");
+      }
       if (line) {
         const stamp = document.createElement("small");
         stamp.textContent = "聊天摘句 · " + line[0];
-        note.append(stamp, document.createTextNode("「" + line[1] + "」"));
+        caption.append(stamp, document.createTextNode("「" + line[1] + "」"));
       } else {
         const help = document.createElement("span");
         help.className = "hint";
         help.textContent = "左右拉动胶片，把下一张送进灯光里。";
-        note.append(help);
+        caption.append(help);
       }
-      prev.disabled = i === 0;
-      next.disabled = i === total - 1;
-      if (next.disabled) api.state.end = true;
+      note.replaceChildren(caption);
+      if (i === total - 1) api.state.end = true;
       if (api.state.end) api.done();
     };
     function positions() {
       const edge = frames[0].offsetLeft;
       return frames.map(frame => frame.offsetLeft-edge);
     }
-    function go(target) {
+    function cancelAdvance() {
+      cancelAnimationFrame(animation);
+      destination = null;
+    }
+    function go(target, animate = true) {
       const i = Math.min(total - 1, Math.max(0, target));
-      track.scrollTo({left:positions()[i],behavior:"instant"});
-      set(i);
+      if (animate && i === destination) return;
+      cancelAdvance();
+      const left = Math.min(positions()[i], track.scrollWidth - track.clientWidth);
+      const start = track.scrollLeft;
+      const distance = left - start;
+      if (!animate || reduced.matches || Math.abs(distance) < 1) {
+        track.scrollLeft = left;
+        set(i);
+        return;
+      }
+      destination = i;
+      controls(i);
+      const began = performance.now();
+      const duration = Math.min(520, 295 + 90 * Math.abs(distance) / Math.max(1, frames[i].offsetWidth));
+      function advance(now) {
+        if (!api.active() || !track.isConnected) { cancelAdvance(); return; }
+        const t = reduced.matches ? 1 : Math.min(1, (now - began) / duration);
+        track.scrollLeft = start + distance * t * t * (3 - 2 * t);
+        if (t < 1) animation = requestAnimationFrame(advance);
+        else { destination = null; set(i); }
+      }
+      animation = requestAnimationFrame(advance);
     }
     function update() {
+      if (destination !== null) return;
       const pos = positions();
       const best = pos.reduce((best, x, i) => Math.abs(x-track.scrollLeft) < Math.abs(pos[best]-track.scrollLeft) ? i : best, 0);
       set(best);
     }
-    prev.addEventListener("click", () => go(at-1));
-    next.addEventListener("click", () => go(at+1));
+    function takeOver() {
+      if (destination !== null) { cancelAdvance(); update(); }
+    }
+    prev.addEventListener("click", () => go((destination ?? at)-1));
+    next.addEventListener("click", () => go((destination ?? at)+1));
     track.addEventListener("scroll", update, {passive:true});
     let viewportWidth = track.clientWidth;
     if (typeof ResizeObserver === "function") {
       const observer = new ResizeObserver(() => {
         if (!api.active() || !track.isConnected) { observer.disconnect(); return; }
         const width = track.clientWidth;
-        if (width !== viewportWidth && at >= 0) { viewportWidth = width; go(at); }
+        if (width !== viewportWidth && at >= 0) { viewportWidth = width; go(destination ?? at, false); }
       });
       observer.observe(track);
     }
     track.addEventListener("keydown", e => {
       if (!["ArrowRight","ArrowLeft","Home","End"].includes(e.key)) return;
       e.preventDefault();
-      go(e.key === "Home" ? 0 : e.key === "End" ? total-1 : at + (e.key==="ArrowRight" ? 1 : -1));
+      go(e.key === "Home" ? 0 : e.key === "End" ? total-1 : (destination ?? at) + (e.key==="ArrowRight" ? 1 : -1));
     });
     track.addEventListener("wheel", e => {
+      takeOver();
       if (Math.abs(e.deltaX) >= Math.abs(e.deltaY) || !e.deltaY || e.ctrlKey) return;
       const end = track.scrollWidth - track.clientWidth;
       if ((track.scrollLeft >= end-1 && e.deltaY > 0) || (track.scrollLeft <= 1 && e.deltaY < 0)) return;
@@ -1634,6 +1710,7 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
       track.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? track.clientWidth : 1);
     }, {passive:false});
     track.addEventListener("pointerdown", e => {
+      takeOver();
       if (e.pointerType !== "mouse" || e.button !== 0) return;
       drag = {x:e.clientX, start:track.scrollLeft};
       track.setPointerCapture(e.pointerId);
@@ -1646,7 +1723,7 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     const stop = () => {drag = null; track.classList.remove("mid-dragging");};
     track.addEventListener("lostpointercapture",stop);
     track.addEventListener("pointercancel",stop);
-    go(api.state.frame || 0);
+    go(api.state.frame || 0, false);
   };
 
   scenes[6] = function ticket(root, api) {
@@ -2352,28 +2429,42 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     if (api.state.open) open(false);
   };
   const track = $("track"), menu = $("menu");
-  const nativeMenu = typeof menu.showModal === "function" && typeof menu.close === "function";
+  const welcome = $("sound-welcome");
+  const nativeDialogs = typeof menu.showModal === "function" && typeof menu.close === "function";
   const menuShade = $("menu-shade");
-  function openMenu() {
-    if (nativeMenu) menu.showModal();
+  const appFrame = document.querySelector(".app-frame");
+  function openDialog(dialog, initialFocus) {
+    if (nativeDialogs) dialog.showModal();
     else {
       menuShade.hidden = false;
       document.documentElement.classList.add("menu-fallback-open");
-      menu.setAttribute("open", "");
+      dialog.setAttribute("open", "");
     }
-    menu.querySelector('[aria-current="step"]').focus();
-    if (!nativeMenu) document.querySelector(".app-frame").setAttribute("aria-hidden", "true");
+    initialFocus.focus();
+    if (!nativeDialogs) {
+      appFrame.setAttribute("inert", "");
+      appFrame.setAttribute("aria-hidden", "true");
+    }
   }
-  function closeMenu() {
-    if (nativeMenu) menu.close();
+  function closeDialog(dialog, returnFocus) {
+    if (nativeDialogs) dialog.close();
     else {
-      document.querySelector(".app-frame").removeAttribute("aria-hidden");
-      menu.removeAttribute("open");
+      appFrame.removeAttribute("inert");
+      appFrame.removeAttribute("aria-hidden");
+      dialog.removeAttribute("open");
       menuShade.hidden = true;
       document.documentElement.classList.remove("menu-fallback-open");
-      $("catalogue").focus({preventScroll:true});
     }
+    returnFocus.focus({preventScroll:true});
   }
+  function openMenu() {openDialog(menu, menu.querySelector('[aria-current="step"]'));}
+  function closeMenu() {closeDialog(menu, $("catalogue"));}
+  function closeWelcome() {
+    closeDialog(welcome, stage.querySelector(".cover-open"));
+    syncMusicSwitch();
+  }
+  $("welcome-play").onclick = closeWelcome;
+  welcome.addEventListener("cancel", event => {event.preventDefault(); closeWelcome();});
   names.forEach((name,i) => {
     track.append(document.createElement("i"));
     const li=document.createElement("li"),btn=document.createElement("button");
@@ -2437,12 +2528,16 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
   $("next").onclick=()=>{if(completed.has(page))navigate(page+1);};
   $("catalogue").onclick=openMenu;
   $("close-menu").onclick=closeMenu;
-  menuShade.onclick=closeMenu;
+  menuShade.onclick=()=>{if(menu.hasAttribute("open"))closeMenu();};
   menu.onclick=e=>{if(e.target===menu){const r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu();}};
-  if (!nativeMenu) menu.addEventListener("keydown", event => {
-    if (event.key === "Escape") { event.preventDefault(); closeMenu(); }
+  if (!nativeDialogs) for (const dialog of [menu,welcome]) dialog.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (dialog === menu) closeMenu(); else closeWelcome();
+      return;
+    }
     if (event.key !== "Tab") return;
-    const buttons = menu.querySelectorAll("button");
+    const buttons = dialog.querySelectorAll("button");
     const first = buttons[0], last = buttons[buttons.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
@@ -2472,7 +2567,7 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     $("volume-value").textContent = level + "%";
   }
   if (canSetVolume) {
-    music.volume = audibleLevel / 100;
+    music.volume = initialLevel / 100;
     displayVolume();
     slider.addEventListener("input", () => {
       music.volume = slider.valueAsNumber / 100;
@@ -2531,7 +2626,7 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     $("melody").setAttribute("aria-pressed", String(on && !silent));
     $("melody").title = label + " · 发如雪";
     $("music-label").textContent = label;
-    $("music-gesture-hint").hidden = !needsGesture;
+    $("music-gesture-hint").hidden = !needsGesture || welcome.hasAttribute("open");
   }
   function playbackHelp(message) {
     $("music-error").textContent = message;
@@ -2738,6 +2833,7 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
   async function warmAssets(offlineReady) {
     const jobs = Array.from({length:9}, (_, i) => () => warmImage("photos/" + (i + 1) + ".jpg"));
     jobs.push(() => warmImage("winter-sprig.webp"));
+    jobs.push(() => warmImage("sound-kitten.webp"));
     if (location.protocol !== "file:") {
       for (const track of embeddedTracks) jobs.push(() => warmTrack(track));
     }
@@ -2772,6 +2868,7 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
       navigate(1, true);
       document.addEventListener("click", unlockOnInteraction, true);
       document.addEventListener("keydown", unlockOnInteraction, true);
+      openDialog(welcome, $("welcome-play"));
       startPlayback(0, songStart, true);
     } catch (error) {
       $("prepare-title").textContent = "信还没装好";
