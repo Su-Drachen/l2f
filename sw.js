@@ -1,7 +1,7 @@
 "use strict";
 
 // Change BUILD with the album's contents. The worker itself is fetched by the browser.
-const BUILD = "d12508fcac30b39f";
+const BUILD = "ba21776696a657f9";
 const base = self.registration.scope;
 const prefix = "l2f-album::" + encodeURIComponent(base) + "::";
 const current = prefix + BUILD;
