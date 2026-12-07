@@ -1171,18 +1171,40 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
 }
 .mid-secret-win .mid-reels svg {fill:#d9ac52}
 .mid-secret-win .mid-slot-foot i {background:#f4d391;box-shadow:0 0 8px #eac06a77}
-.mid-win-burst {position:absolute;inset:-18px 38px 0 0;overflow:hidden;z-index:2;pointer-events:none}
-.mid-win-burst i {position:absolute;left:50%;top:62%;width:5px;height:9px;border-radius:1px;
-  background:#f4cd76;opacity:0;animation:mid-gold-paper 1.05s ease-out var(--delay) both}
-.mid-win-burst i:nth-child(3n) {height:6px;background:#fff0bc}
-.mid-win-burst i:nth-child(4n) {width:7px;background:#df9894}
-@keyframes mid-gold-paper {
-  0% {opacity:0;transform:translate(0,0) rotate(0)}
-  14% {opacity:1}
-  60% {opacity:1;transform:translate(var(--dx),var(--lift)) rotate(var(--turn))}
-  100% {opacity:0;transform:translate(var(--dx),var(--land)) rotate(280deg)}
+.mid-win-burst {
+  position:absolute;z-index:3;left:50%;bottom:-8px;transform:translateX(-50%);
+  width:clamp(1px,calc(100vw - max(12px,var(--safe-left)) - max(12px,var(--safe-right))),630px);
+  height:clamp(248px,38vh,330px);overflow:hidden;pointer-events:none;
 }
-@media(prefers-reduced-motion:reduce){.mid-win-burst{display:none}}
+.mid-pop-side {position:absolute;bottom:clamp(44px,6vw,60px);left:clamp(38px,8%,57px);width:0;height:0;--barrel:#994353}
+.mid-pop-side.right {left:auto;right:clamp(38px,8%,57px);transform:scaleX(-1);--barrel:#376e60}
+.mid-pop-launcher {position:absolute;animation:mid-launcher-kick 1.8s both;transform-origin:0 0}
+.mid-pop-launcher svg {position:absolute;display:block;width:clamp(56px,8vw,78px);height:auto;max-width:none;transform:translate(-66%,-30%)}
+.mid-pop-paper {
+  position:absolute;left:-3px;top:-4px;width:6px;height:11px;background:var(--paper);border-radius:1px;
+  box-shadow:inset 1px 0 #fff4ce68;animation:mid-confetti-arc var(--flight) linear var(--delay) both;
+}
+.mid-pop-paper.star {width:11px;height:11px;background:#ffe3a0;clip-path:polygon(50% 0,63% 32%,100% 37%,73% 62%,80% 100%,50% 80%,18% 100%,25% 63%,0 38%,36% 32%)}
+.mid-pop-paper.ribbon {width:10px;height:22px;clip-path:polygon(0 0,55% 0,100% 35%,42% 65%,100% 100%,50% 100%,0 65%,53% 35%)}
+@keyframes mid-launcher-kick {
+  0% {opacity:0;transform:translate(-7px,8px) scale(.82)}
+  8% {opacity:1;transform:translate(1px,-2px) scale(1.03)}
+  14% {transform:translate(-4px,5px) rotate(-6deg)}
+  23%,80% {opacity:1;transform:none}
+  100% {opacity:0;transform:translate(-3px,4px)}
+}
+@keyframes mid-confetti-arc {
+  0% {opacity:0;transform:translate3d(0,0,0) rotate(var(--tilt))}
+  6% {opacity:1}
+  24% {transform:translate3d(var(--rise-x),var(--rise-y),0) rotate(65deg)}
+  44% {transform:translate3d(var(--apex-x),var(--apex-y),0) rotate(var(--turn))}
+  70% {opacity:1;transform:translate3d(var(--fall-x),var(--fall-y),0) rotate(212deg)}
+  100% {opacity:0;transform:translate3d(var(--end-x),var(--end-y),0) rotate(var(--finish))}
+}
+@media(prefers-reduced-motion:reduce) {
+  .mid-pop-launcher {animation:none!important}
+  .mid-pop-paper {display:none}
+}
 .mid-coupon {
   position:relative;overflow:hidden;width:min(100%,355px);border:1px solid #c5a875;border-radius:4px;
   background:var(--grain-image),linear-gradient(120deg,#f8edd4,#e9d6b2);
@@ -1216,8 +1238,14 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
   resize:vertical;padding:8px 10px;border-radius:3px;border:1px solid #d8b987;
   color:#4a3830;background:#fff3d7;font:16px/1.45 var(--serif);text-align:left}
 .mid-wish-field::placeholder {color:#795e4f;opacity:1}
-.mid-wish-form .action {min-height:44px;padding:6px 15px}
-.mid-wish-form .action:disabled {opacity:.52}
+.mid-wish-consent {display:flex;align-items:center;gap:8px;justify-self:start;min-height:44px;cursor:pointer;
+  color:#fff1d4;text-align:left;font:14px/1.45 var(--sans)}
+.mid-wish-consent input {flex:none;width:18px;height:18px;margin:0;accent-color:#91414d}
+.mid-wish-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.mid-wish-actions button {min-height:44px;min-width:72px;padding:6px 15px}
+.mid-wish-actions button:disabled {opacity:.52}
+.mid-wish-status {font:14px/1.5 var(--sans);color:#ffedc4;text-align:center}
+.mid-wish-status:empty {display:none}
 @media (max-width:520px) {
   .mid-coupon.mid-grand-coupon {padding:15px 13px 15px 43px}
   .mid-grand-coupon .mid-coupon-ribbon {left:12px;width:18px}
@@ -2003,48 +2031,138 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     ctx.fillStyle="#67513e";ctx.font='22px "Microsoft YaHei", sans-serif';ctx.fillText("下次见面可用 · 两人同行",center,424);
     return c.toDataURL("image/png");
   }
+  function wishWebhook() {
+    const key=new URLSearchParams(location.hash.slice(1)).get("wishKey") || "";
+    if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(key)) return "";
+    return "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key="+key;
+  }
+  const wishRequests=new Map();
+  async function postWish(endpoint, wish) {
+    // The robot cannot acknowledge cross-origin browser requests or deduplicate them.
+    // Record the attempt before posting, including an interrupted or timed-out attempt.
+    let marker="";
+    if (typeof crypto!=="undefined" && crypto.subtle) try {
+      const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(endpoint+"\n"+wish));
+      marker="l2f.wish."+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
+    } catch { /* In-session duplicate protection still works without persistent markers. */ }
+    function remember(result) {
+      if (marker) try {sessionStorage.setItem(marker,result);} catch {}
+      return result;
+    }
+    if (marker) try {
+      const previous=sessionStorage.getItem(marker);
+      if (previous==="submitted" || previous==="uncertain") return previous;
+    } catch {}
+    if (!navigator.onLine) return "offline";
+    remember("uncertain");
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),16000);
+    try {
+      const response=await fetch(endpoint,{
+        method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},
+        body:JSON.stringify({msgtype:"text",text:{content:"纪念邮局 · 自选心愿\n"+wish}}),
+        credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal
+      });
+      return remember(response.type==="opaque" || response.ok ? "submitted" : "uncertain");
+    } catch {
+      return remember("uncertain");
+    } finally {clearTimeout(timer);}
+  }
   function wishTicket(holder, state) {
     const form=document.createElement("form");
     form.className="mid-wish-form";
-    form.innerHTML='<textarea class="mid-wish-field" aria-label="你的心愿" rows="2" placeholder="写下你的心愿…" required></textarea><button type="submit" class="action mid-save">保存心愿券</button>';
+    form.innerHTML=`<textarea class="mid-wish-field" aria-label="你的心愿" rows="2" placeholder="写下你的心愿…" required></textarea>
+      <label class="mid-wish-consent"><input type="checkbox" autocomplete="off">也把我的心愿发到送礼人的企业微信群</label>
+      <div class="mid-wish-actions"><button type="submit" class="action">确定</button><button type="button" class="quiet mid-save">保存</button></div>
+      <span class="mid-wish-status" role="status" aria-live="polite"></span>`;
     holder.querySelector("a.mid-save").remove();
     holder.querySelector(".mid-grand-coupon p").replaceWith(form);
-    const field=form.querySelector("textarea"),submit=form.querySelector("button");
+    const field=form.querySelector("textarea"),consent=form.querySelector("input");
+    const confirm=form.querySelector('[type="submit"]'),save=form.querySelector(".mid-save"),status=form.querySelector('[role="status"]');
+    const endpoint=wishWebhook();
+    consent.disabled=!endpoint;
+    consent.parentElement.hidden=!endpoint;
     field.value=state.wishDraft || "";
+    consent.checked=false;
     function updateDraft() {
       const letters=wishCharacters(field.value);
       if (letters.length>160) field.value=letters.slice(0,160).join("");
+      if (field.value!==state.wishDraft) {
+        consent.checked=false;
+        status.textContent="";
+      }
       state.wishDraft=field.value;
-      submit.disabled=!field.value.trim();
+      confirm.disabled=save.disabled=!field.value.trim();
     }
     field.addEventListener("input",event=>{if (!event.isComposing) updateDraft();});
     field.addEventListener("compositionend",updateDraft);
-    form.addEventListener("submit",event=>{
-      event.preventDefault();
-      updateDraft();
-      const wish=field.value.trim();
-      if (!wish) return;
+    function downloadWish(wish) {
       const download=document.createElement("a");
       download.download="自选心愿券.png";
       download.href=couponImage({...secretPrize,text:wish});
       download.hidden=true;
       form.append(download);download.click();download.remove();
-    });
-    updateDraft();
-  }
-  function celebrateWish(machine) {
-    const shower=document.createElement("div");
-    shower.className="mid-win-burst";shower.setAttribute("aria-hidden","true");
-    for(let i=0;i<18;i++) {
-      const piece=document.createElement("i"),side=i%2===0?-1:1;
-      const lift=-35-(i*37%64);
-      piece.style.setProperty("--dx",side*(16+i*41%111)+"px");
-      piece.style.setProperty("--lift",lift+"px");
-      piece.style.setProperty("--land",lift+25+i*19%46+"px");
-      piece.style.setProperty("--turn",side*(35+i*27%180)+"deg");
-      piece.style.setProperty("--delay",i%5*24+"ms");shower.append(piece);
     }
-    machine.append(shower);setTimeout(()=>shower.remove(),1250);
+    async function finishWish(saveImage) {
+      updateDraft();
+      const wish=field.value.trim();
+      if (!wish) return;
+      if (saveImage) downloadWish(wish);
+      state.confirmedWish=wish;
+      const localResult=saveImage ? "心愿券已生成。" : "心愿已确认。";
+      if (!endpoint || !consent.checked) {status.textContent=localResult;return;}
+      status.textContent="正在发送心愿…";
+      const id=endpoint+"\n"+wish;
+      if (!wishRequests.has(id)) wishRequests.set(id,postWish(endpoint,wish).catch(()=>"uncertain"));
+      const result=await wishRequests.get(id);
+      if (result==="offline") wishRequests.delete(id);
+      const outcome=result==="submitted" ? "发送请求已提交。" : result==="offline" ? "当前离线，联网后请再点一次。" : "发送结果未确认，已停止重发。";
+      if (form.isConnected && field.value.trim()===wish && consent.checked) status.textContent=localResult+outcome;
+    }
+    form.addEventListener("submit",event=>{event.preventDefault();finishWish(false);});
+    save.addEventListener("click",()=>finishWish(true));
+    consent.addEventListener("change",()=>{status.textContent="";});
+    updateDraft();
+    if (state.confirmedWish && state.confirmedWish===field.value.trim()) status.textContent="心愿已确认。";
+  }
+  function celebrateWish(machine, reducedMotion) {
+    const shower=document.createElement("div");
+    shower.className="mid-win-burst";
+    shower.setAttribute("aria-hidden","true");
+    machine.append(shower);
+    const width=shower.clientWidth, height=shower.clientHeight;
+    const colours=["#ffe29b","#db727c","#88bdb0","#eeba52","#f4b6af","#fff0ce"];
+    const launcher='<span class="mid-pop-launcher"><svg viewBox="0 0 80 80" focusable="false">'+
+      '<g transform="rotate(37 40 40)" stroke-linejoin="round">'+
+      '<path d="M35 60q-12 9-3 13t-8 3" fill="none" stroke="#e2bd7e" stroke-width="2"/>'+
+      '<path d="M22 18q17 10 36 0l-5 43q-13 9-26 0Z" fill="var(--barrel)" stroke="#796044" stroke-width="2"/>'+
+      '<path d="m24 31 32-5-1 9-30 6zm2 18 28-5-.8 7-26.5 5z" fill="#dcb97a"/>'+
+      '<path d="m27 30 4 30m20-32-3 29" fill="none" stroke="#ffebc8" opacity=".37"/>'+
+      '<path d="M27 59q13 6 26 0v3q-13 9-26 0z" fill="#dfb376"/>'+
+      '<ellipse cx="40" cy="18" rx="18.5" ry="6.2" fill="#f0d198" stroke="#755838" stroke-width="1.3"/>'+
+      '<ellipse cx="40" cy="17" rx="15.1" ry="3.5" fill="#513b36"/>'+
+      '<path d="m40 34 2 4.3 4.7.6-3.5 3.2.9 4.7-4.1-2.3-4.3 2.3.9-4.7-3.5-3.2 4.9-.6z" fill="#fff0bf" stroke="#986b40"/>'+
+      '</g></svg></span>';
+    for (let side=0;side<2;side++) {
+      const source=document.createElement("div");
+      source.className="mid-pop-side"+(side ? " right" : "");
+      source.innerHTML=launcher;
+      for (let i=0;!reducedMotion && i<26;i++) {
+        const paper=document.createElement("i");
+        const n=i+side*7;
+        const reach=width*(.07+((n*17)%41)/80);
+        const arc=height*(.29+((n*19)%53)/107);
+        paper.className="mid-pop-paper"+(i%5===0 ? " star" : i%5===2 ? " ribbon" : "");
+        paper.style.cssText=
+          "--paper:"+colours[n%colours.length]+";--tilt:"+n*17+"deg;--turn:"+(n%2?155:-137)+"deg;--finish:"+(n%2?335:-276)+"deg;"+
+          "--delay:"+(115+(n%6)*14)+"ms;--flight:"+(1110+(n*29)%436)+"ms;"+
+          "--rise-x:"+reach*.31+"px;--rise-y:"+(-arc*.80)+"px;--apex-x:"+reach*.55+"px;--apex-y:"+(-arc)+"px;"+
+          "--fall-x:"+reach*.78+"px;--fall-y:"+(-arc*.68)+"px;--end-x:"+reach+"px;--end-y:"+(n*9%62-25)+"px";
+        source.append(paper);
+      }
+      shower.append(source);
+    }
+    setTimeout(()=>shower.remove(),1850);
   }
   scenes[8] = function slot(root, api) {
     root.innerHTML='<section class="mid-scene mid-slot-scene">'+header("摇一份约会礼物","圣诞市集 · 两个人的礼物铺")+
@@ -2074,6 +2192,7 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
     function spin() {
       if(busy||!api.active())return;
       busy=true;startY=null;
+      machine.querySelector(".mid-win-burst")?.remove();
       const restoreFocus = document.activeElement === lever;
       lever.disabled=true;machine.classList.remove("mid-secret-win");machine.classList.add("mid-spinning");
       hint.hidden=false;hint.textContent="咔哒……你的圣诞礼物要出来了。";prizeEl.replaceChildren();
@@ -2096,7 +2215,7 @@ body[data-chapter]:not([data-chapter="1"]) .christmas-ornaments {width:clamp(82p
         else api.state.prize = Math.floor(Math.random()*prizes.length);
         machine.classList.remove("mid-spinning");lever.disabled=false;busy=false;
         receipt(secretSpin ? secretPrize : prizes[api.state.prize]);
-        if (secretSpin && !still) celebrateWish(machine);
+        if (secretSpin) celebrateWish(machine,still);
         if (restoreFocus && document.activeElement === document.body) lever.focus({preventScroll:true});
       },85);
     }
