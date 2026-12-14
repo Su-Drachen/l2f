@@ -6,6 +6,57 @@
   <meta name="theme-color" content="#081724">
   <title>以后可以慢慢了解 · 两个人的纪念邮局</title>
   <link rel="icon" type="image/webp" href="sound-kitten.webp">
+  <link rel="preload" as="image" href="sprig.webp">
+  <style>
+    /* This first frame can paint with the HTML alone, before the album styles arrive. */
+    html{background:#081724;color:#fff1d7}
+    body{margin:0}
+    #first-snow,#first-snow::before,.arrival-note{position:fixed;inset:0;pointer-events:none}
+    #first-snow{overflow:hidden;background:radial-gradient(ellipse at 61% 65%,#284953,transparent 49%),linear-gradient(#061420,#123143 65%,#071727)}
+    #first-snow::before{
+      content:"";inset:-254px 0 0;
+      background:radial-gradient(circle at 12% 30%,#fff6d9 0.6px,transparent 1.4px) 0 0/193px 127px,
+        radial-gradient(circle at 43% 51%,#dbecfa88 .6px,transparent 1.7px) 0 0/114px 254px,
+        radial-gradient(circle at 81% 36%,#fff7 1px,transparent 2px) 0 0/223px 254px;
+    }
+    .arrival-note{
+      inset:28% auto auto 50%;transform:translate(-50%,-50%);z-index:2;display:grid;justify-items:center;
+      gap:.9em;text-align:center;font:400 clamp(17px,4.65vw,26px)/1.6 "Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
+      letter-spacing:.14em;white-space:nowrap;text-shadow:0 2px 16px #02141e;
+    }
+    .arrival-note::before{
+      content:"";width:1.15em;height:1.45em;background:#ffe6aa;
+      clip-path:polygon(50% 0,57% 39%,100% 50%,57% 56%,50% 100%,43% 56%,0 50%,43% 39%);
+    }
+    .arrival-note span{grid-area:2/1;padding-left:.14em}
+    .arrival-note span+span{opacity:0}
+    #retry-entry{position:fixed;z-index:5;bottom:10%;width:100%;text-align:center;font:16px/2 serif}
+    #retry-entry a{display:inline-block;padding:6px 14px;color:#f4daad;text-underline-offset:6px}
+    @media(min-aspect-ratio:11/10){.arrival-note{left:30%;top:43%;font-size:clamp(16px,2vw,29px)}}
+    @media(prefers-reduced-motion:no-preference){
+      #first-snow::before{animation:first-fall 16s linear infinite}
+      @keyframes first-fall{to{transform:translateY(254px)}}
+    }
+  </style>
+</head>
+<body data-chapter="1" data-view="outside" data-intro="waiting">
+  <div id="first-snow" aria-hidden="true"></div>
+  <div class="arrival-note">
+    <span>今晚，有一封写给你的信。</span>
+    <span>等了好久，你终于来啦。</span>
+  </div>
+  <div id="retry-entry" hidden>来信还在路上<br><a href="">重新收信</a></div>
+  <script>
+    // If a required script stalls, the inline opening still offers a way to try again.
+    window.entryTimer = setTimeout(() => {
+      document.getElementById("retry-entry").hidden = false;
+    }, 14000);
+    // Start during the first snowfall so even an immediate tap can share the media request.
+    if (location.protocol !== "file:" && window.isSecureContext && "serviceWorker" in navigator) {
+      window.albumRegistration = navigator.serviceWorker.register("sw.js", {scope:"./", updateViaCache:"none"});
+      window.albumRegistration.catch(() => {});
+    }
+  </script>
   <link rel="stylesheet" href="props.css">
   <link rel="stylesheet" href="album.css">
   <link rel="stylesheet" href="letters.css">
@@ -18,13 +69,12 @@
   <script defer src="landscape.js"></script>
   <script defer src="winter.js"></script>
   <script defer src="sound.js"></script>
+  <script defer src="delivery.js"></script>
   <script defer src="garland.js"></script>
   <script defer src="letters.js"></script>
   <script defer src="keepsakes.js"></script>
   <script defer src="photoscenes.js"></script>
   <script defer src="album.js"></script>
-</head>
-<body data-chapter="1" data-view="outside">
   <div id="sky" aria-hidden="true">
     <div class="panorama"><canvas id="winter-landscape"></canvas><div class="lamplight"></div></div>
     <canvas id="flurries"></canvas>
@@ -70,6 +120,7 @@
           <p>两个人的纪念邮局</p>
         </div>
         <button class="enter-house" type="button" aria-label="走进亮灯的邮局，拆开来信">
+          <span class="underlight early-entry">直接进入</span>
           <span class="underlight">拆开来信</span>
         </button>
       </section>

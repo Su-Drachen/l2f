@@ -19,6 +19,30 @@
     music.volume = 0.5;
     canSetVolume = Math.abs(music.volume - 0.5) < 0.01;
   } catch { /* Show device controls guidance below. */ }
+  let baseLevel = initialLevel / 100;
+  let quiet = false;
+  let fadingIn = false;
+  const level = () => baseLevel * (quiet ? .26 : 1);
+  function adjustLevel(duration = 0) {
+    cancelAnimationFrame(fade);
+    fade = 0;
+    if (!canSetVolume) return;
+    const target = level();
+    if (!duration || music.paused || document.hidden) {
+      music.volume = target;
+      return;
+    }
+    const start = performance.now(), from = music.volume;
+    function ramp(now) {
+      const t = Math.min(1, Math.max(0, (now-start)/duration));
+      music.volume = from + (target-from) * t;
+      fade = t < 1 ? requestAnimationFrame(ramp) : 0;
+    }
+    fade = requestAnimationFrame(ramp);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && fade) adjustLevel();
+  });
   function displayVolume() {
     const level = Math.round(music.volume * 100);
     if (level > 0) audibleLevel = level;
@@ -30,9 +54,10 @@
     music.volume = initialLevel / 100;
     displayVolume();
     slider.addEventListener("input", () => {
-      cancelAnimationFrame(fade);
-      music.volume = slider.valueAsNumber / 100;
+      fadingIn = false;
+      baseLevel = music.volume = slider.valueAsNumber / 100;
       displayVolume();
+      adjustLevel();
     });
     slider.addEventListener("change", () => {
       try { localStorage.setItem(storageKey, slider.value); } catch { /* Optional. */ }
@@ -65,12 +90,8 @@
   });
   const mp3Track = {name:"MP3", path:"发如雪.mp3", type:"audio/mpeg"};
   const oggTrack = {name:"Vorbis", path:"music.ogg", type:"audio/ogg"};
-  const embeddedTracks = !music.canPlayType("audio/mpeg") && music.canPlayType('audio/ogg; codecs="vorbis"')
+  const tracks = !music.canPlayType("audio/mpeg") && music.canPlayType('audio/ogg; codecs="vorbis"')
     ? [oggTrack, mp3Track] : [mp3Track, oggTrack];
-  const tracks = embeddedTracks;
-  function trackURL(track) {
-    return track.url || track.path;
-  }
   let sourceIndex = -1;
   let requestId = 0;
   let starting = false;
@@ -78,6 +99,55 @@
   let retryIndex = 0;
   const songStart = 15;
   let initialPlayPending = true;
+  let warmup;
+
+  // Warm the real player. A second Audio or fetch would compete with its range requests.
+  function selectTrack(index, at) {
+    function seek() {
+      if (music.ended || music.currentTime < at) {
+        try { music.currentTime = at; } catch { /* Some engines need metadata first. */ }
+      }
+    }
+    if (sourceIndex !== index || music.error || !music.hasAttribute("src")) {
+      sourceIndex = index;
+      music.onloadedmetadata = seek;
+      music.preload = "auto";
+      music.src = tracks[index].path;
+    }
+    seek();
+  }
+  function prime() {
+    const ready = () => !music.error && !music.seeking && music.readyState >= 3 && music.currentTime >= songStart - .05;
+    if (ready()) return Promise.resolve(true);
+    if (!initialPlayPending || document.hidden || !baseLevel || music.muted || music.error) return Promise.resolve(false);
+    if (warmup) return warmup;
+    warmup = new Promise(resolve => {
+      const events = ["canplay", "seeked", "playing", "error"];
+      const timer = setTimeout(() => finish(false), 6000);
+      function finish(value) {
+        clearTimeout(timer);
+        for (const event of events) music.removeEventListener(event, check);
+        document.removeEventListener("visibilitychange", check);
+        resolve(value);
+      }
+      function check() {
+        if (music.error || document.hidden) finish(false);
+        else if (ready()) finish(true);
+      }
+      for (const event of events) music.addEventListener(event, check);
+      document.addEventListener("visibilitychange", check);
+      try { selectTrack(0, songStart); check(); }
+      catch { finish(false); }
+    }).finally(() => { warmup = undefined; });
+    return warmup;
+  }
+
+  function canFallback(index, error) {
+    const code = music.error?.code;
+    return navigator.onLine !== false && index + 1 < tracks.length &&
+      Boolean(music.canPlayType(tracks[index+1].type)) &&
+      (code === 3 || code === 4 || (!code && error?.name === "NotSupportedError"));
+  }
 
   function syncMusicSwitch() {
     const on = !music.paused && !music.error;
@@ -101,36 +171,23 @@
   }
   async function startPlayback(first, resumeAt = Math.max(songStart, music.currentTime || 0), automatic = false) {
     const run = ++requestId;
-    if (!automatic) initialPlayPending = false;
-
+    initialPlayPending = false;
     wanted = starting = true;
+    if (canSetVolume && music.paused && baseLevel && !music.muted) {
+      cancelAnimationFrame(fade);
+      fade = 0;
+      fadingIn = true;
+      music.volume = level() * .05;
+    }
     clearPlaybackHelp();
     syncMusicSwitch();
     const failures = [];
     for (let i = first; i < tracks.length; i++) {
-      let timer;
       try {
-        if (sourceIndex !== i || music.error || !music.hasAttribute("src")) {
-          sourceIndex = i;
-          music.onloadedmetadata = () => {
-            if (sourceIndex === i && music.currentTime < resumeAt) music.currentTime = resumeAt;
-          };
-          music.src = trackURL(tracks[i]);
-          music.load();
-        }
-        if (music.ended || music.currentTime < songStart) {
-          // Before metadata loads, currentTime sets the default playback start.
-          // Engines that require metadata also get the seek in loadedmetadata.
-          try { music.currentTime = Math.max(songStart, resumeAt); } catch {}
-        }
-        // Keep play() synchronous with a gesture when the browser requires one.
-        const playback = music.play();
-        const timeout = new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error("启动超时")), 6000);
-        });
-        await Promise.race([playback, timeout]);
+        selectTrack(i, resumeAt);
+        // Call play in the gesture. The intro timeout must never cancel a buffering stream.
+        await music.play();
         if (run !== requestId) return;
-        initialPlayPending = false;
         starting = false;
         syncMusicSwitch();
         return;
@@ -138,6 +195,8 @@
         if (run !== requestId) return;
         if (error.name === "NotAllowedError") {
           wanted = starting = false;
+          fadingIn = false;
+          adjustLevel();
           retryIndex = i;
           if (automatic) {
             initialPlayPending = true;
@@ -147,14 +206,15 @@
           playbackHelp("浏览器阻止了声音。请允许此页面播放声音，再点「重新播放」。");
           return;
         }
-        const reason = music.error ? "媒体错误 " + music.error.code : error.message === "启动超时" ? error.message : error.name;
+        const reason = music.error ? "媒体错误 " + music.error.code : error.name;
         failures.push(tracks[i].name + "：" + reason);
-      } finally {
-        clearTimeout(timer);
+        if (!canFallback(i, error)) break;
       }
     }
     initialPlayPending = wanted = starting = false;
     music.pause();
+    fadingIn = false;
+    adjustLevel();
     retryIndex = 0;
     playbackHelp("音轨未能打开（" + failures.join("；") + "）。");
   }
@@ -162,12 +222,16 @@
     music.addEventListener(event, syncMusicSwitch);
   }
   music.addEventListener("playing", () => {
+    if (fadingIn) {
+      fadingIn = false;
+      adjustLevel(1450);
+    }
     clearPlaybackHelp();
     syncMusicSwitch();
   });
   music.addEventListener("error", () => {
     if (wanted && !starting) {
-      if (sourceIndex + 1 < tracks.length) startPlayback(sourceIndex + 1, Math.max(songStart, music.currentTime || 0));
+      if (canFallback(sourceIndex)) startPlayback(sourceIndex + 1, Math.max(songStart, music.currentTime || 0));
       else {
         wanted = false;
         retryIndex = 0;
@@ -181,21 +245,22 @@
   $("retry-music").onclick = () => { startPlayback(retryIndex); };
   $("melody").onclick = () => {
     const silent = music.muted || (canSetVolume && music.volume === 0);
-    cancelAnimationFrame(fade);
-    const firstPlayClick = initialPlayPending && music.paused;
-    initialPlayPending = false;
-    if (!firstPlayClick && (starting || (!music.paused && !silent))) {
+    if (starting || (!music.paused && !silent)) {
       ++requestId;
       wanted = starting = false;
       music.pause();
+      fadingIn = false;
+      adjustLevel();
       syncMusicSwitch();
       return;
     }
-    if (silent) {
+    if (silent || !baseLevel) {
       music.muted = false;
+      if (!canSetVolume) baseLevel = 1;
       if (canSetVolume && music.volume === 0) {
         baseLevel = music.volume = audibleLevel / 100;
         displayVolume();
+        adjustLevel();
         try { localStorage.setItem(storageKey, String(audibleLevel)); } catch {}
       }
     }
@@ -203,10 +268,9 @@
   };
 
   // Sound is unlocked only by a deliberate visit, never by scrolling or opening the menu.
-  let context, baseLevel = canSetVolume ? initialLevel / 100 : 1;
-  slider.addEventListener("input", () => {baseLevel = slider.valueAsNumber/100});
+  let context;
   function unlock() {
-    if (initialPlayPending && baseLevel>0) startPlayback(0,songStart,true);
+    if (initialPlayPending && baseLevel > 0 && !music.muted) startPlayback(canFallback(0) ? 1 : 0, songStart, true);
     const AudioEngine=window.AudioContext || window.webkitAudioContext;
     if (!AudioEngine) return;
     try {
@@ -237,18 +301,10 @@
     source.connect(filter).connect(gain).connect(context.destination);
     source.start();
   }
-  function dim(quiet){
-    cancelAnimationFrame(fade);
-    if(!canSetVolume || !music.volume)return;
-    if(!wanted){music.volume=baseLevel;return}
-    const start=performance.now(),from=music.volume,to=baseLevel*(quiet ? .26 : 1);
-    function ramp(now) {
-      const t=Math.min(1,Math.max(0,(now-start)/1350));
-      music.volume=from+(to-from)*t;
-      if(t<1)fade=requestAnimationFrame(ramp);
-    }
-    fade=requestAnimationFrame(ramp);
+  function dim(enabled) {
+    quiet = enabled;
+    if (!fadingIn) adjustLevel(wanted ? 1350 : 0);
   }
-  window.postSound={unlock,effect,dim};
+  window.postSound={get track(){return tracks[Math.max(0,sourceIndex)].path},prime,unlock,effect,dim};
   syncMusicSwitch();
 })();

@@ -15,11 +15,33 @@
         <i class="ph-stripe"></i><i class="ph-lens"></i><i class="ph-shutter"></i>
         <i class="ph-exit"></i>
       </span>`;
+    let developing;
     const front = `
       <span class="ph-front">
-        <span class="ph-photo"><img alt="我们的合照" src="${api.photo(1)}" draggable="false" width="1080" height="1440"></span>
+        <span class="ph-photo"><span class="ph-bath">正在显影</span></span>
         <span class="ph-inscription">我们俩</span>
       </span>`;
+
+    // Pulling the paper out rebuilds its cover, but the same exposure keeps developing.
+    function develop(slot, retry) {
+      const bath = slot.querySelector(".ph-bath");
+      bath.textContent = "正在显影";
+      slot.classList.remove("ph-stalled");
+      retry.hidden = true;
+      developing ??= api.image(1);
+      developing.then(image => {
+        if (!slot.isConnected) return;
+        image.alt = "我们的合照";
+        image.draggable = false;
+        slot.replaceChildren(image);
+      }, () => {
+        if (!slot.isConnected) return;
+        developing = null;
+        slot.classList.add("ph-stalled");
+        bath.textContent = "相纸还没显影";
+        retry.hidden = false;
+      });
+    }
 
     function render(keyboard = false) {
       const step = state.cameraStep;
@@ -33,7 +55,7 @@
                 <span class="ph-back">
                   <span class="ph-quote">「还不是怪你没发合照嘛」</span>
                   <span class="ph-answer">这回我先发。</span>
-                  <img src="winter-sprig.webp" alt="" draggable="false">
+                  <img src="sprig.webp" alt="" draggable="false">
                 </span>
               </span>
             </button>` : `
@@ -49,11 +71,24 @@
                   <button type="button" data-print class="ph-feed" aria-label="抽出合照">${front}</button>
                 </div>`}
             </div>`}
-          <p class="ph-hint" role="status"></p>
+          <p class="ph-hint" role="status"><span></span>
+            <button type="button" class="ph-retry" hidden>重新显影</button>
+          </p>
         </section>`;
 
-      const hint = root.querySelector(".ph-hint");
+      const hint = root.querySelector(".ph-hint span");
       const button = root.querySelector("button");
+      if (step) {
+        const slot = root.querySelector(".ph-photo");
+        const retry = root.querySelector(".ph-retry");
+        const sprig = root.querySelector(".ph-back img");
+        if (sprig) sprig.onerror = () => { sprig.hidden = true; };
+        retry.onclick = () => {
+          button.focus({preventScroll:true});
+          develop(slot, retry);
+        };
+        develop(slot, retry);
+      }
       if (keyboard) button.focus({preventScroll:true});
       if (!step) {
         hint.textContent = "按下红色快门";
@@ -129,9 +164,10 @@
       <section class="ph-scene ph-film">
         <h2 class="scene-heading">生活的底片</h2>
         <div class="ph-negative">
-          <div class="ph-gate" tabindex="0" role="group" aria-label="日常胶片，可左右滑动或用方向键切换">
+          <div class="ph-gate ph-empty" tabindex="0" role="group" aria-label="日常胶片，可左右滑动或用方向键切换">
+            <div class="ph-leader" aria-hidden="true"></div>
             <div class="ph-strip">
-              ${photos.map((id,index) => `<img src="${api.photo(id)}" alt="日常照片 ${index+1}" width="1280" height="1706" draggable="false">`).join("")}
+              ${photos.map(() => '<span class="ph-frame" aria-hidden="true"></span>').join("")}
             </div>
           </div>
           <div class="ph-edge"><span>35 MM</span><output></output></div>
@@ -148,9 +184,69 @@
     const next = root.querySelector("[data-next]");
     const output = root.querySelector("output");
     const caption = root.querySelector(".ph-caption");
+    const leader = gate.querySelector(".ph-leader");
+    const frames = [...strip.children];
+    const loading = new Set();
     let drag = null;
     let current = -1;
+    let projected = -1;
+    let queuedFrame;
+    api.leave(() => clearTimeout(queuedFrame));
     const last = photos.length - 1;
+
+    function project(i) {
+      // Never scroll across an empty intermediate frame on a fast swipe or an End key.
+      strip.classList.toggle("ph-jump", projected < 0 || Math.abs(i - projected) > 1);
+      projected = i;
+      gate.classList.remove("ph-empty", "ph-working");
+      strip.style.setProperty("--ph-frame", -i*100 + "%");
+      frames.forEach((slide, n) => slide.setAttribute("aria-hidden", String(n !== i)));
+      output.textContent = number(i+1) + " / " + number(photos.length);
+      const line = lines[i];
+      caption.innerHTML = line
+        ? `<span><small>${line[0]}</small>「${line[1]}」</span>`
+        : `<span class="ph-guide-text">${!i ? "向左滑动胶片" : "左右滑动胶片"}</span>`;
+      if (i < last) load(i + 1);
+    }
+
+    // The requested frame may be several swipes ahead of the one in the gate.
+    // A late response may fill a slot but can never change the current selection.
+    function load(i) {
+      if (loading.has(i) || frames[i].firstChild) return;
+      loading.add(i);
+      api.image(photos[i]).then(image => {
+        loading.delete(i);
+        if (!api.active()) return;
+        image.alt = "日常照片 " + (i+1);
+        image.draggable = false;
+        frames[i].append(image);
+        if (current === i) project(i);
+      }, () => {
+        loading.delete(i);
+        if (!api.active() || current !== i) return;
+        gate.classList.remove("ph-working");
+        caption.innerHTML = `<button class="ph-retry" type="button">重试第 ${number(i+1)} 张</button>`;
+        caption.querySelector("button").onclick = () => {
+          gate.focus({preventScroll:true});
+          request(i);
+        };
+      });
+    }
+
+    function request(i) {
+      clearTimeout(queuedFrame);
+      if (frames[i].firstChild) return project(i);
+      if (projected === -1) {
+        leader.textContent = number(i+1);
+        output.textContent = number(i+1) + " / " + number(photos.length);
+      }
+      gate.classList.add("ph-working");
+      caption.innerHTML = `<span class="ph-guide-text ph-pending">第 ${number(i+1)} 张正在显影</span>`;
+      // A quick series of swipes should spend bandwidth on the destination frame.
+      if(projected<0 || loading.has(i)) load(i);
+      else queuedFrame=setTimeout(()=>load(i),100);
+    }
+
     function show(target) {
       const i = Math.min(last, Math.max(0, target));
       drag = null;
@@ -159,17 +255,11 @@
       if (current === i) return;
       if (current >= 0) api.sound("peg");
       current = api.state.frame = i;
-      strip.style.setProperty("--ph-frame", -i*100 + "%");
-      [...strip.children].forEach((slide, n) => slide.setAttribute("aria-hidden", String(n !== i)));
       prev.disabled = i === 0;
       next.disabled = i === last;
-      output.textContent = number(i+1) + " / " + number(photos.length);
-      const line = lines[i];
-      caption.innerHTML = line
-        ? `<span><small>${line[0]}</small>「${line[1]}」</span>`
-        : `<span class="ph-guide-text">${!i ? "向左滑动胶片" : "左右滑动胶片"}</span>`;
       if (i === last) api.state.end = true;
       if (api.state.end) api.done();
+      request(i);
     }
     show(api.state.frame || 0);
     prev.onclick = () => show(current-1);
@@ -198,7 +288,7 @@
     gate.onpointermove = event => {
       if (drag?.id !== event.pointerId) return;
       let delta = event.clientX - drag.x;
-      if ((!current && delta > 0) || (current === last && delta < 0)) delta *= .18;
+      if (projected !== current || !frames[current - Math.sign(delta)]?.firstChild) delta = 0;
       const width = gate.clientWidth;
       strip.style.setProperty("--ph-drag", Math.max(-width, Math.min(width, delta)) + "px");
     };

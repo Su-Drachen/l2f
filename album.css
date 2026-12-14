@@ -131,6 +131,39 @@ body[data-chapter="9"] .panorama{filter:blur(2px);opacity:.85}
 @media(min-aspect-ratio:2/1){
   .panorama{height:125%;top:-14%}
 }
+
+/* Keep the opening line fixed while the hand-drawn landscape replaces first snow. */
+noscript{position:fixed;inset:50% 0 auto;z-index:4;text-align:center}
+body[data-intro] .app-frame:has(#stage>.opening){visibility:hidden}
+body:not([data-intro]) #first-snow{display:none}
+body[data-view="outside"][data-intro] #sky{background:transparent}
+body[data-view="outside"][data-intro] .panorama:not([style]){opacity:0}
+body[data-view="outside"][data-intro="waiting"] .panorama[style]{opacity:.72}
+.arrival-note{
+  opacity:0;visibility:hidden;transition:opacity .38s,visibility 0s .38s;
+}
+body[data-view="outside"][data-intro] .arrival-note{opacity:1;visibility:visible;transition:none}
+.arrival-note span{transition:opacity .34s,transform .48s,visibility 0s .34s}
+body[data-intro="waiting"] .arrival-note span+span{transform:translateY(6px);visibility:hidden}
+body:not([data-intro="waiting"]) .arrival-note span:first-child{opacity:0;visibility:hidden;transform:translateY(-6px)}
+body:not([data-intro="waiting"]) .arrival-note span+span{opacity:1;transform:none;transition-delay:.26s}
+body[data-view="outside"][data-intro] .arrival-note::before{animation:north-star 2.5s ease-in-out infinite alternate}
+@keyframes north-star{from{opacity:.64;scale:.78}to{opacity:1;scale:1.05}}
+body[data-view="outside"][data-intro] .panorama::after{
+  content:"";position:absolute;inset:0;opacity:0;transition:opacity .95s;
+  background:radial-gradient(ellipse var(--house-w) 22% at var(--house-x) calc(var(--house-y) + 4%),#071c2ac9 15%,transparent 74%);
+}
+body[data-view="outside"][data-intro="waiting"] .panorama::after{opacity:1}
+body[data-view="outside"][data-intro="welcome"] .lamplight{animation:welcome-light 1.55s ease-out both}
+@keyframes welcome-light{0%{opacity:.1}46%{opacity:1}100%{opacity:.45}}
+.enter-house .early-entry,
+body[data-view="outside"][data-intro] .title-block,
+body[data-view="outside"][data-intro] .enter-house .underlight{display:none}
+body[data-view="outside"][data-intro][data-skip] .scene-host .enter-house .early-entry{
+  display:inline-flex;font-size:15px;animation:ink-in .38s both;
+}
+body[data-view="outside"][data-intro] .scene-host .enter-house:focus-visible .early-entry{display:inline-flex;animation:none}
+
 .app-frame{
   --gutter:clamp(18px,4.6vw,82px);position:relative;display:flex;flex-direction:column;
   min-height:100vh;min-height:100svh;overflow-x:clip;

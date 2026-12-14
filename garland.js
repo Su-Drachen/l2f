@@ -55,7 +55,9 @@
       <div class="fn-scene fn-wall-scene">
         <header class="fn-intro">
           <h2 class="scene-heading">灯下的我们</h2>
-          <p class="hint fn-wall-hint"></p>
+          <p class="hint fn-wall-hint"><span></span>
+            <button class="fn-retry" type="button" hidden>重新显影</button>
+          </p>
         </header>
         <div class="fn-line-stage">
           <div class="fn-rope" aria-hidden="true"></div>
@@ -67,8 +69,50 @@
       </div>`;
     const wall = root.querySelector(".fn-hanging");
     const shelf = root.querySelector(".fn-shelf");
-    const hint = root.querySelector(".fn-wall-hint");
+    const hint = root.querySelector(".fn-wall-hint span");
+    const retry = root.querySelector(".fn-retry");
     const live = root.querySelector(".fn-readout");
+    const failed = new Set();
+    // Each print keeps its own face as it moves from the shelf to the string.
+    const faces = new Map(wallPhotos.map(({number}, i) => {
+      const face = document.createElement("span");
+      face.className = "fn-photo-face";
+      face.innerHTML = `<span class="fn-backmark" aria-hidden="true">0${i+1}</span>`;
+      return [number, face];
+    }));
+
+    function updateHint() {
+      const complete = state.hung.length === wallPhotos.length;
+      retry.hidden = failed.size === 0;
+      hint.textContent = failed.size
+        ? complete ? "空夹子留给下次。" : "背面也能挂。"
+        : complete ? "还剩一个夹子，留给下次见面。" : "把照片挂上去，灯就亮了。";
+    }
+
+    function reveal(photo) {
+      const face = faces.get(photo.number);
+      api.image(photo.number).then(image => {
+        if (!api.active()) return;
+        image.alt = photo.label;
+        image.draggable = false;
+        face.replaceChildren(image);
+        if (!api.reduced && face.animate) {
+          face.animate([
+            {transform:"perspective(420px) rotateY(-70deg)",opacity:.25},
+            {transform:"perspective(420px) rotateY(0deg)",opacity:1}
+          ], {duration:460, easing:"ease-out"});
+        }
+      }, () => {
+        if (!api.active()) return;
+        failed.add(photo.number);
+        updateHint();
+      });
+    }
+    retry.onclick = () => {
+      rememberFocus(root, ".fn-shelf button");
+      for (const photo of wallPhotos) if (failed.delete(photo.number)) reveal(photo);
+      updateHint();
+    };
 
     function hang(number, keyboard = false) {
       if (state.hung.includes(number)) return;
@@ -84,20 +128,21 @@
     function paint(last) {
       const complete = state.hung.length === wallPhotos.length;
       wall.parentElement.classList.toggle("fn-star-lit", complete);
-      hint.textContent = complete ? "还剩一个夹子，留给下次见面。" : "把照片挂上去，灯就亮了。";
+      updateHint();
       wall.innerHTML = wallPhotos.map((photo, index) => {
         const isHung = state.hung.includes(photo.number);
         return `
           <div class="fn-clip-slot ${isHung ? "fn-lit" : ""}" style="--fn-tilt:${[-6, 4, -3][index]}deg">
             <i class="fn-bulb" aria-hidden="true"></i>
             <i class="fn-peg" aria-hidden="true"></i>
-            ${isHung ? `<div class="fn-print fn-hung-photo ${last === photo.number ? "fn-just-hung" : ""}">
-              <img src="${api.photo(photo.number)}" alt="${photo.label}" draggable="false">
-            </div>` : ""}
+            ${isHung ? `<div class="fn-print fn-hung-photo ${last === photo.number ? "fn-just-hung" : ""}" data-photo="${photo.number}"></div>` : ""}
           </div>`;
       }).join("") + `<div class="fn-clip-slot fn-future ${complete ? "fn-lit" : ""}">
         <i class="fn-bulb" aria-hidden="true"></i><i class="fn-peg" aria-hidden="true"></i>
       </div>`;
+      for (const print of wall.querySelectorAll(".fn-hung-photo")) {
+        print.append(faces.get(Number(print.dataset.photo)));
+      }
 
       if (complete) {
         shelf.innerHTML = `<button class="fn-closed-book fn-open-book" type="button" aria-label="拆开纪念册，翻到今天">${bookCover}</button>`;
@@ -106,11 +151,10 @@
         return;
       }
       shelf.innerHTML = wallPhotos.filter(photo => !state.hung.includes(photo.number)).map(photo => `
-        <button class="fn-print fn-loose-photo" type="button" data-photo="${photo.number}" aria-label="挂起${photo.label}">
-          <img src="${api.photo(photo.number)}" alt="" draggable="false">
-        </button>`).join("");
+        <button class="fn-print fn-loose-photo" type="button" data-photo="${photo.number}" aria-label="挂起${photo.label}"></button>`).join("");
       shelf.querySelectorAll("button").forEach(button => {
         const number = Number(button.dataset.photo);
+        button.append(faces.get(number));
         let startX, startY, moved = false, rejectClick = false;
         function clearDrag() {
           button.classList.remove("fn-dragging");
@@ -150,5 +194,6 @@
       });
     }
     paint();
+    wallPhotos.forEach(reveal);
   };
 })();

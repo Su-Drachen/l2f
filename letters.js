@@ -25,7 +25,7 @@
               <span class="message-edge"></span><span class="fold-bottom"></span><span class="flap"></span>
               ${wax}<span class="to">致　亲爱的你</span>
             </span>
-            <img class="sprig" src="winter-sprig.webp" alt="" draggable="false">
+            <img class="sprig" src="sprig.webp" alt="" draggable="false">
             <span class="underlight">轻触火漆拆信</span>
           </button>
         </div>
@@ -49,6 +49,7 @@
     const enter=root.querySelector(".enter-house");
     enter.onclick=()=>{
       enter.disabled=true;
+      if(document.body.dataset.intro)enter.closest(".opening").hidden=true;
       window.postSound.unlock();
       api.view("approach");
       setTimeout(()=>{if(api.active())letter(true)},api.reduced?0:780);
@@ -106,8 +107,8 @@
       <p>灯串上空着的那个夹子，等下次见面，我们把它补上。</p>
       <p class="sign">圣诞快乐。</p>
     </section>`;
-  function farewell(api){
-    const clips=[7,8,9,null].map(i=>`<span class="memory-peg">${i?`<img src="${api.photo(i)}" alt="我们的照片">`:""}</span>`).join("");
+  function farewell(){
+    const clips=[7,8,9,null].map(i=>`<span class="memory-peg"${i?` data-print-id="${i}"`:""}></span>`).join("");
     return `<div class="final-shot">
       <div class="window-line" aria-label="三张照片，和留给下次见面的空夹子">${clips}</div>
       <h2>下次见面，<br>再抱一下吧。</h2>
@@ -186,7 +187,14 @@
         </div>`;
         window.drawPostage(root.querySelector("canvas"));
       }else{
-        root.innerHTML=farewell(api);
+        root.innerHTML=farewell();
+        for(const peg of root.querySelectorAll("[data-print-id]")){
+          api.image(Number(peg.dataset.printId)).then(img=>{
+            if(!peg.isConnected)return;
+            img.alt="我们的照片";
+            peg.append(img);
+          },()=>{});
+        }
         root.querySelector(".gift-link").onclick=api.gift;
         root.querySelector(".fn-replay").onclick=api.replay;
         root.querySelector(".fn-voice").onclick=listen;

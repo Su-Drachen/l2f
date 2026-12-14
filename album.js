@@ -45,6 +45,7 @@
   function closeMenu() {closeDialog(menu, $("catalogue"));}
 
   const offlineLabel = $("offline-label");
+  const delivery = window.delivery;
   const workerURL = new URL("sw.js", document.baseURI);
   async function timed(promise, ms, message) {
     let timer;
@@ -54,12 +55,13 @@
       })]);
     } finally { clearTimeout(timer); }
   }
-  async function offlinePack() {
+  async function register() {
     if (!window.isSecureContext || !("serviceWorker" in navigator)) {
       throw new Error("这个浏览器暂时不能保存离线副本。");
     }
     const sw = navigator.serviceWorker;
-    const registration = sw.register(workerURL, {scope:"./", updateViaCache:"none"});
+    const registration = window.albumRegistration || sw.register(workerURL, {scope:"./", updateViaCache:"none"});
+    window.albumRegistration = null;
     let worker = sw.controller;
     if (worker?.scriptURL === workerURL.href) {
       // A cached visit must not depend on GitHub being reachable for an update.
@@ -68,6 +70,11 @@
       await timed(registration, 25000, "连接离线存储超时。");
       worker = (await timed(sw.ready, 25000, "离线存储尚未就绪。")).active;
     }
+    return worker;
+  }
+  let controller;
+  async function offlinePack() {
+    const worker = await (controller ||= register());
     return new Promise((resolve, reject) => {
       const channel = new MessageChannel();
       let timer;
@@ -89,7 +96,9 @@
       };
       channel.port1.onmessageerror = () => finish(reject, new Error("离线存储没有响应。"));
       arm();
-      try { worker.postMessage({type:"PREPARE"}, [channel.port2]); }
+      try {
+        worker.postMessage({type:"PREPARE", track:window.postSound.track, slow:delivery.slow}, [channel.port2]);
+      }
       catch (error) { finish(reject, error); }
     });
   }
@@ -145,6 +154,7 @@
     if(collected.has(activeId) && current()<book.length-1)navigate(book[current()+1][0]);
   }
   function navigate(id, view, initial=false){
+    if (!initial) delivery.endIntro();
     if (onLeave) onLeave();
     onLeave = innerBack = null;
     activeId = id;
@@ -156,13 +166,21 @@
     if (!states.has(id)) states.set(id,{});
     const active = () => root.isConnected;
     const api = {
-      active, state:states.get(id), opening:start, photo:i=>"photos/"+i+".jpg",
+      active, state:states.get(id), opening:start, photo:delivery.photo, image:delivery.image,
       get hasVoice(){return hasVoice},
       sound:window.postSound.effect,
       reduced:reduce.matches,
       next:()=>{if(active())next()},
       done:()=>{if(active()){collected.add(id);refresh()}},
-      view:value=>{if(active()){document.body.dataset.view=value;refresh()}},
+      view:value=>{
+        if (!active()) return;
+        document.body.dataset.view=value;
+        if (value==="approach") {
+          delivery.endIntro();
+          delivery.scene(1);
+        }
+        refresh();
+      },
       leave:handler=>{onLeave=handler},
       back:handler=>{innerBack=handler},
       gift:()=>navigate(8,"gift"),
@@ -170,6 +188,8 @@
     };
     refresh();
     window.AlbumScenes[id](root,api);
+    delivery.scene(id);
+    if ([6,3,9,10,8].includes(id)) planCollection(2000);
     if(!initial){
       $("announce").textContent = book[current()][1];
       stage.focus({preventScroll:true});
@@ -199,20 +219,59 @@
     if(e.shiftKey && e.target===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey && e.target===last){e.preventDefault();first.focus()}
   };
+  let collecting=false, collectedAll=false, background;
+  function planCollection(delay) {
+    if (!controller || collecting || collectedAll || navigator.connection?.saveData) return;
+    clearTimeout(background);
+    background=setTimeout(cacheInBackground, delay);
+  }
   async function cacheInBackground(){
+    if (collecting || collectedAll) return;
+    clearTimeout(background);
+    collecting=true;
     $("retry-offline").hidden=true;
-    if(location.protocol==="file:"){offlineLabel.textContent="本地纪念册";return}
     offlineLabel.textContent="正在收藏照片和音乐";
     try{
       const state=await offlinePack();
       hasVoice=state.hasVoice;
+      collectedAll=true;
       offlineLabel.textContent="照片和音乐已收藏，可离线阅读";
     }catch{
+      controller=null;
       offlineLabel.textContent="离线收藏未完成，仍可在线阅读";
+      $("retry-offline").textContent="重试";
       $("retry-offline").hidden=false;
-    }
+    }finally{collecting=false}
   }
   $("retry-offline").onclick=cacheInBackground;
   navigate(1,"outside",true);
-  cacheInBackground();
+  clearTimeout(window.entryTimer);
+  $("retry-entry").hidden=true;
+  if(location.protocol==="file:"){
+    offlineLabel.textContent="本地纪念册";
+    delivery.open(reduce.matches,Promise.resolve());
+  }else{
+    offlineLabel.textContent="随阅读进度收藏";
+    $("retry-offline").textContent="现在全部收藏";
+    $("retry-offline").hidden=false;
+    controller=register();
+    delivery.open(reduce.matches,controller);
+    controller.then(worker=>{
+      // A completed visit is available immediately, even when the device is now offline.
+      const result=new MessageChannel();
+      const timer=setTimeout(()=>result.port1.close(),4000);
+      result.port1.onmessage=({data})=>{
+        clearTimeout(timer);
+        result.port1.close();
+        if(data.type==="ready") cacheInBackground();
+      };
+      worker.postMessage({type:"STATUS"},[result.port2]);
+    }).catch(()=>{
+      controller=null;
+      offlineLabel.textContent="暂时无法离线收藏";
+      $("retry-offline").textContent="重试";
+    });
+    planCollection(delivery.slow ? 65000 : 35000);
+    window.addEventListener("online",()=>{if(!controller) cacheInBackground()});
+  }
 })();
