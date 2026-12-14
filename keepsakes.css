@@ -1,0 +1,185 @@
+/* Warm candlelight, with the audience looking slightly down on the cake. */
+.early-cake-scene { gap:clamp(11px,2svh,20px) }
+.early-cake-table {
+  width:min(100%,clamp(345px,57svh,510px)); height:auto; aspect-ratio:360/252;
+  position:relative; margin:0; isolation:isolate;
+}
+.ks-bakery { position:relative; display:block; width:100%; filter:drop-shadow(0 15px 14px #0c0b10a3) }
+.ks-lamps { fill:#66311b }
+.early-cake-scene:is(.stage-2,.stage-3) .ks-lamps { fill:#ffec8c; filter:drop-shadow(0 0 4px #ffad24) }
+.early-cake-table .early-cake-light {
+  inset:-25% -10% -15%; opacity:.48;
+  background:radial-gradient(ellipse,#f1903b94 2%,#ed8d3a33 30%,transparent 69%);
+}
+.early-cake-scene.stage-2 .early-cake-light { opacity:1; background:radial-gradient(ellipse at 50% 37%,#ffa338d1,#e485344f 25%,transparent 65%) }
+.early-cake-table .early-candle { bottom:50%; height:29%; width:3%; left:48.5%; box-shadow:inset -2px -1px 2px #602a2045,0 2px 2px #a2795261 }
+.early-candle .early-wick { left:45% }
+.early-candle .early-flame { left:-27%; width:155%; height:43%; box-shadow:0 0 8px #fff79e,0 0 21px 9px #ffb65985,0 0 60px 20px #ff922e6e }
+.early-cake-table .early-wish-stars { transform:translateY(-14%) }
+.early-cake-table .early-topping { filter:drop-shadow(1px 3px 2px #5e341b70); line-height:1 }
+.early-cake-table .top-0 { left:36%; bottom:47% }
+.early-cake-table .top-1 { right:34%; bottom:49% }
+.early-cake-table .top-2 { left:22%; bottom:49% }
+.early-cake-scene .early-fruit-tray { gap:clamp(4px,2vw,16px); margin:0 }
+.early-cake-scene .early-fruit-tray button {
+  background:transparent; border:none; border-bottom:1px solid transparent; border-radius:0; min-height:46px;
+  color:#e1d7bd; padding:5px 9px; font:15px var(--serif); transition:transform .2s;
+}
+.early-cake-scene .early-fruit-tray button[aria-pressed=true] { background:none; border-color:#e3b06c; color:#ffdda0 }
+.early-cake-scene .early-fruit-tray button:hover { transform:translateY(-2px) }
+.early-cake-scene .early-stage-note { text-wrap:balance }
+
+/* Perforated two-colour railway stock. */
+.mid-ticket-scene .mid-ticket-board {
+  width:min(98%,655px); padding-right:clamp(20px,4vw,44px); margin:clamp(18px,5svh,52px) auto clamp(18px,4svh,40px);
+  transition:transform .6s ease; filter:drop-shadow(0 17px 14px #030d17a3);
+}
+.mid-ticket-scene .mid-ticket-joined { transform:translateX(2%) rotate(-1deg) }
+.mid-ticket-board :is(.mid-ticket-main,.mid-ticket-stub) {
+  color:#184743; border-block:0; border-radius:2px;
+  background:var(--grain-image),linear-gradient(132deg,#f6ebd1,#f5e0b9 80%,#debe91);
+}
+.mid-ticket-board .mid-ticket-main {
+  width:76%; gap:clamp(10px,2.5vw,23px); padding:clamp(15px,4.6vw,30px) clamp(13px,4.2vw,32px) 0;
+  display:flex; flex-direction:column;
+}
+.mid-ticket-board .mid-ticket-main::before { inset:6px 5px 6px 6px; border:1px solid #27555288 }
+.mid-ticket-board .mid-ticket-line { color:#234a45; font:clamp(11px,1.6vw,14px)/1.3 Georgia,var(--serif); letter-spacing:.13em }
+.mid-ticket-board .mid-rail-heading { border-color:#34646170; padding-bottom:8px }
+.mid-ticket-board .mid-rail-heading span:last-child { color:#9b3823; letter-spacing:.07em }
+.mid-ticket-board .mid-ticket-route { font:600 clamp(19px,4.9vw,36px)/1.3 var(--serif); display:flex; align-items:center; justify-content:space-between }
+.mid-ticket-route span { color:#973826; font:400 0/1 Georgia }
+.mid-ticket-route span::before { content:""; display:block; width:clamp(23px,8vw,73px); height:10px; background:currentColor; clip-path:polygon(0 44%,83% 44%,75% 0,100% 52%,75% 100%,83% 56%,0 56%) }
+.mid-ticket-board .mid-ticket-main p { font:clamp(13px,3.55vw,23px)/1.5 var(--pen); color:#493a31 }
+.mid-ticket-board .mid-ticket-stub {
+  transform:translateX(calc(clamp(20px,4vw,44px) - var(--mid-pull,0px))) rotate(5deg); color:#903d34;
+  border-left:2px dashed #7b6341; gap:clamp(14px,3.5vw,32px);
+}
+.mid-ticket-joined .mid-ticket-stub { transform:none }
+.mid-ticket-stub:after { opacity:.5 }
+.mid-ticket-stub b { font:500 clamp(18px,4.6vw,28px)/1 var(--serif); letter-spacing:.12em }
+.mid-ticket-stub em { font:clamp(11px,2vw,17px)/1.2 Georgia; letter-spacing:.13em }
+.mid-ticket-stub i { height:clamp(22px,6vw,43px) }
+.mid-ticket-joined .mid-rail-seal { width:min(80%,104px); transform:translate(-50%,-50%) rotate(-16deg) }
+.ks-railway { display:block; flex:none; width:100%; margin:-7px 0 6px; color:#1b4846; mix-blend-mode:multiply }
+.mid-ticket-joined .ks-train { animation:ks-shuttle 2.9s .35s cubic-bezier(.45,.05,.23,1) both }
+@keyframes ks-shuttle { from{transform:none} 48%{transform:translateX(91%);opacity:1} 49%{opacity:0} 50%{transform:translateX(-90%);opacity:0} 51%{opacity:1} to{transform:none} }
+.mid-ticket-promise p { font:clamp(19px,4vw,26px)/1.8 var(--pen); letter-spacing:.045em }
+
+/* A run of glazed, arched casements with brass fittings. */
+.mid-scratch-scene .mid-cards {
+  position:relative; isolation:isolate; gap:clamp(6px,1.5vw,13px); width:min(99%,545px);
+  margin:clamp(12px,2.5svh,29px) 0; padding:0 clamp(5px,2vw,16px) 11px;
+}
+.mid-cards::after {
+  content:""; position:absolute; inset:auto 0 0; height:13px;
+  background:linear-gradient(#f1f1e0,#bdcacc 20%,#e1b978 25%,#603f2a 40%,#251e1a 46%,#774538 65%,#433433);
+  border-radius:50% 50% 2px 2px / 36% 36% 2px 2px; box-shadow:0 8px 14px #06172688;
+}
+.mid-cards .mid-scratch-card:nth-child(n) {
+  padding:clamp(6px,1.25vw,10px); border:1px solid #c09c64; border-radius:50% 50% 0 0 / 32% 32% 0 0;
+  background:linear-gradient(120deg,#708280,#254350 43%,#102932 80%,#3d4f50);
+  transform:none; box-shadow:inset 1px 2px 1px #ffecc151,inset -2px -1px 2px #0006,0 0 0 2px #152935,0 8px 20px #0b222ab3;
+}
+.mid-cards .mid-scratch-face {
+  aspect-ratio:3/5; padding:4px; color:#68412c; border:1px solid #e6c18e; border-radius:inherit;
+  background:radial-gradient(ellipse at 45% 60%,#fff8d5,#f4cb89 69%,#c0793d); box-shadow:inset 0 0 11px #8f53226b;
+}
+.mid-cards .mid-scratch-face span { font:400 clamp(15px,3.95vw,22px)/1.55 var(--pen); text-wrap:balance; max-width:5em }
+.mid-scratch-face::before,.mid-scratch-face::after { content:""; position:absolute; inset:auto 0; bottom:80%; height:3px; z-index:1; background:#4c5956; border-top:1px solid #d5c6a4; box-shadow:0 2px 2px #11252e4d; pointer-events:none }
+.mid-scratch-face::after { inset:0 auto auto calc(50% - 1.5px); width:3px; height:20%; border:none; border-left:1px solid #d5c6a4 }
+.mid-cards .mid-house-lit { filter:drop-shadow(0 0 12px #ffbe6e3b) }
+.mid-cards .mid-house-lit .mid-scratch-face { box-shadow:inset 0 0 18px #ba6f3e73,0 0 13px #ffd59041 }
+.mid-scratch-scene .mid-chat-return { padding:0; border:none; background:none; gap:8px; width:min(100%,436px) }
+.mid-chat-return .mid-msg { background:#e6edf0; font:clamp(16px,3.75vw,19px)/1.35 var(--pen); color:#253945; padding:6px 13px; box-shadow:0 3px 8px #03131d29 }
+.mid-chat-return .mid-msg.mine { background:#f7e6c6; color:#503c2b }
+.mid-chat-return .mid-msg small { color:#51636b; font:13px var(--sans); margin-right:10px }
+.mid-chat-return .mid-msg.mine small { color:#885442 }
+
+/* The last stop at the Christmas market. */
+.mid-slot-scene .mid-machine { width:min(98%,395px); margin-top:34px; padding-right:49px }
+.mid-machine .mid-slot-body {
+  padding:30px 7% 17px; border-color:#c7a368;
+  background:var(--grain-image),linear-gradient(134deg,#2d5149,#143838 64%,#284847);
+  box-shadow:inset 0 1px 2px 2px #26302a,inset 0 0 0 4px #a88951,0 5px #12211f,0 17px 22px #09192173;
+}
+.mid-machine .mid-shop-awning { height:36px; box-shadow:0 7px 10px #10050059 }
+.mid-machine .mid-slot-name { font:400 clamp(18px,4.5vw,22px)/1.4 var(--serif); letter-spacing:.13em }
+.mid-machine .mid-reels { border:1px solid #d4b584; padding:5px; background:#201818; gap:4px }
+.mid-machine .mid-reels i { height:clamp(64px,10svh,92px); background:linear-gradient(#836d52,#f3debb 22%,#fff4d8 51%,#eddbbc 79%,#796249) }
+.mid-machine .mid-lever span::before {
+  width:31px; height:31px; left:-13px; border-color:#ab5740;
+  background:radial-gradient(circle at 29% 22%,#ffdcc1 1%,#e98465 9%,#b7372b 26%,#811d1f 53%,#520e13 77%,#b44635 90%);
+  box-shadow:0 3px 7px #0c0c19aa;
+}
+.mid-prize { max-width:100% }
+.mid-prize .mid-coupon strong { font-family:var(--serif); font-weight:500 }
+.mid-prize .mid-coupon p { font:16px/1.55 var(--pen) }
+.mid-prize .mid-wish-review p { font:14px/1.6 var(--sans); margin-bottom:8px }
+.mid-wish-actions .mid-wish-send,.mid-wish-actions .mid-wish-cancel { border-color:#f8d5a675; color:#fcf2d9; background:#32171d57 }
+.mid-wish-actions button { font:14px var(--sans); padding-inline:10px }
+@media (max-height:745px) {
+  .mid-scratch-scene .mid-cards { width:min(100%,394px); margin-block:6px 14px }
+  .mid-chat-return .mid-msg { font-size:16px; padding-block:4px }
+  .mid-slot-scene .mid-machine { width:min(98%,334px) }
+  .mid-machine .mid-slot-body { padding-block:25px 10px }
+  .early-cake-table { width:min(100%,340px) }
+}
+@media (max-width:359px) {
+  .early-cake-scene .early-fruit-tray button { padding-inline:5px }
+  .mid-ticket-board .mid-ticket-main { padding-inline:11px }
+  .mid-ticket-board .mid-ticket-main p { font-size:12px }
+  .mid-cards .mid-scratch-face span { font-size:14px; padding-top:12px }
+}
+@media(max-height:620px){
+  .mid-scratch-scene .mid-chat-return{gap:5px}
+  .mid-scratch-scene .mid-cards{margin-block:4px 8px}
+}
+@media(min-width:920px){
+  .mid-scratch-scene:has(.mid-chat-return:not(:empty)){
+    width:min(100%,1070px);display:grid;grid-template-columns:1.16fr 1fr;gap:24px 6%;
+  }
+  .mid-scratch-scene .mid-header{grid-column:1/-1}
+}
+
+@media(min-width:700px) and (min-height:541px){
+  .mid-ticket-scene{padding-bottom:10svh;gap:clamp(8px,1.5svh,16px)}
+  .mid-ticket-scene .mid-ticket-board{width:min(95%,79svh,660px);margin:2.6svh auto 2svh}
+  .mid-ticket-board .mid-ticket-main{gap:clamp(11px,2svh,20px);padding-top:clamp(15px,2.8svh,28px)}
+  .mid-ticket-board .mid-ticket-route{font-size:clamp(24px,4.2svh,36px)}
+  .mid-ticket-board .mid-ticket-main p{font-size:clamp(16px,2.58svh,23px)}
+  .mid-ticket-promise br{display:none}
+  .mid-ticket-promise p{font-size:clamp(18px,2.65svh,25px)}
+}
+@media(max-width:699px) and (max-height:720px){
+  .mid-ticket-scene{padding-bottom:8svh;gap:10px}
+  .mid-ticket-scene .mid-ticket-board{margin-block:16px}
+  .mid-ticket-promise p{font-size:17px}
+}
+@media(min-width:575px) and (max-height:540px){
+  .mid-scratch-scene,.early-cake-scene,.mid-slot-scene{
+    width:min(100%,880px);display:grid;grid-template-columns:1fr 1fr;margin-inline:auto;gap:8px 16px;justify-items:center;
+  }
+  .mid-header .scene-heading{font-size:24px;margin:4px 0}
+  .mid-scratch-scene .mid-cards,.early-cake-table,.mid-slot-scene .mid-machine{grid-row:1/5;grid-column:1;width:min(100%,340px)}
+  .mid-scratch-scene .mid-cards{width:min(100%,380px)}
+  .mid-cards .mid-scratch-face span{font-size:15px;padding-top:12px}
+  .mid-scratch-scene .mid-header{grid-column:2;align-self:end}
+  .mid-scratch-scene .mid-chat-return{gap:4px}
+  .mid-chat-return .mid-msg{font-size:15px}
+  .mid-scratch-hint,.mid-slot-hint{align-self:start}
+  .mid-slot-scene .mid-machine{width:min(96%,295px)}
+  .mid-ticket-scene{display:grid;grid-template-columns:54% 46%;gap:8px 0;padding-bottom:12svh}
+  .mid-ticket-scene .mid-header{align-self:end}
+  .mid-ticket-scene .mid-ticket-board{margin:5px auto;width:min(98%,413px);grid-column:1;grid-row:1/3}
+  .mid-ticket-board .mid-ticket-main{gap:8px;padding:14px 12px 0}
+  .mid-ticket-board .mid-ticket-route{font-size:20px}
+  .mid-ticket-route span::before{width:25px}
+  .mid-ticket-board .mid-ticket-main p,.mid-ticket-board .mid-ticket-line{font-size:12px}
+  .mid-ticket-board .mid-ticket-stub{gap:18px}
+  .mid-ticket-stub b{font-size:19px}
+  .mid-ticket-stub i{height:22px}
+  .mid-ticket-promise,.mid-ticket-hint{align-self:start}
+  .mid-ticket-promise p{font-size:16px;line-height:1.5}
+  .early-cake-scene .early-fruit-tray button{padding-inline:4px;font-size:14px}
+}

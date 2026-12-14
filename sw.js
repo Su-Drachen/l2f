@@ -1,7 +1,7 @@
 "use strict";
 
 // Change BUILD with the album's contents. The worker itself is fetched by the browser.
-const BUILD = "7f8cf3107e6cb3a1";
+const BUILD = "e2526b7822cb9b4d";
 const base = self.registration.scope;
 const prefix = "l2f-album::" + encodeURIComponent(base) + "::";
 const current = prefix + BUILD;
@@ -11,6 +11,11 @@ const voice = absolute("voice.mp3");
 const marker = absolute(".album-cache-complete");
 const files = [
   ["index.html", "text/html"],
+  ...["props", "album", "letters", "keepsakes", "photoscenes"]
+    .map(name => [name + ".css", "text/css"]),
+  ...["landscape", "winter", "sound", "garland", "letters", "keepsakes", "photoscenes", "album"]
+    .map(name => [name + ".js", "text/javascript"]),
+  ["grain.png", "image/png"],
   ["winter-sprig.webp", "image/webp"],
   ["sound-kitten.webp", "image/webp"],
   ...Array.from({length: 9}, (_, i) => ["photos/" + (i + 1) + ".jpg", "image/jpeg"]),
@@ -57,9 +62,19 @@ async function validFile(file, blob) {
   if (!blob.size) return false;
   if (file.type === "text/html") {
     const html = await blob.text();
-    return html.includes('id="stage"') && html.includes('id="bg-music"') && /<\/html\s*>/i.test(html);
+    return html.includes('id="stage"') && html.includes('id="bg-music"') &&
+      html.includes('src="album.js"') && /<\/html\s*>/i.test(html);
+  }
+  if (file.type === "text/css" || file.type === "text/javascript") {
+    // Some hosts answer unknown URLs with the HTML entry point, even with status 200.
+    const mime = blob.type.split(";")[0].trim().toLowerCase();
+    if (file.type === "text/css" && mime !== "text/css") return false;
+    if (file.type === "text/javascript" && !/^(text|application)\/(x-)?(java|ecma)script$/.test(mime)) return false;
+    const source = (await blob.text()).trimStart();
+    return source.length > 0 && !source.startsWith("<");
   }
   const b = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  if (file.type === "image/png") return [137,80,78,71,13,10,26,10].every((byte, i) => b[i] === byte);
   if (file.type === "image/jpeg") return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
   if (file.type === "image/webp") return String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP";
   if (file.type === "audio/ogg") return b[0] === 79 && b[1] === 103 && b[2] === 103 && b[3] === 83;
@@ -91,7 +106,7 @@ async function storeFile(cache, file, optional = false) {
   headers.delete("Transfer-Encoding");
   headers.delete("Vary");
   headers.set("Content-Length", String(blob.size));
-  headers.set("Content-Type", file.type === "text/html" ? "text/html; charset=utf-8" : file.type);
+  headers.set("Content-Type", file.type.startsWith("text/") ? file.type + "; charset=utf-8" : file.type);
   if (file.type.startsWith("audio/")) headers.set("Accept-Ranges", "bytes");
   await cache.put(file.url, new Response(blob, {headers}));
   return true;
@@ -143,7 +158,7 @@ async function retireOldCaches() {
 }
 
 self.addEventListener("install", event => {
-  // First install activates promptly so the preparation screen can show progress.
+  // First install activates promptly so the album can prepare in the background.
   // Switch future navigations to the complete new pack, even with an older tab open.
   if (self.registration.active) event.waitUntil(prepare().then(() => self.skipWaiting()));
 });
