@@ -450,6 +450,7 @@
     return c.toDataURL("image/png");
   }
   const wishRequests = new Map();
+  const wishOutcomes = new Map();
   async function postWish(wishEndpoint, wish) {
     // The robot cannot acknowledge cross-origin browser requests or deduplicate them.
     // Record the attempt before posting, including an interrupted or timed-out attempt.
@@ -487,14 +488,14 @@
     form.className = "mid-wish-form";
     form.innerHTML = `<textarea class="mid-wish-field" aria-label="你的心愿，最多一百六十字" rows="2" placeholder="这一次，听你的……" required></textarea>
       <div class="mid-wish-actions">
-        <button type="button" class="action mid-save">存到本地</button>
-        <button type="button" class="quiet mid-wish-send">寄到企业微信群</button>
+        <button type="button" class="action mid-save">保存</button>
+        <button type="button" class="quiet mid-wish-send">确定</button>
       </div>
       <div class="mid-wish-review" hidden>
-        <p>送礼人的企业微信群内，所有成员都能看到这段心愿。确认寄出吗？</p>
+        <p>确认保存吗？</p>
         <div class="mid-wish-actions">
           <button type="button" class="quiet mid-wish-cancel">取消</button>
-          <button type="button" class="action mid-wish-confirm">确认寄出</button>
+          <button type="button" class="action mid-wish-confirm">确认</button>
         </div>
       </div>
       <span class="mid-wish-status" role="status" aria-live="polite"></span>`;
@@ -516,6 +517,28 @@
       actions.hidden = false;
       review.hidden = true;
     }
+    function formatSendMessage(result, fromSave) {
+      if (result === "submitted") return fromSave ? "已生成心愿券图片，保存成功。" : "保存成功";
+      if (result === "offline") return fromSave ? "已生成心愿券图片，保存失败。" : "保存失败";
+      return fromSave
+        ? "已生成心愿券图片；未能确认是否保存，为避免重复保存已停止重试。"
+        : "未能确认是否保存，为避免重复保存已停止重试。";
+    }
+    function submitWish(wish, fromSave = false) {
+      if (!endpoint || !wish || wishRequests.has(wish)) return;
+      send.disabled = true;
+      status.textContent = fromSave ? "已生成心愿券图片，正在保存……" : "正在保存……";
+      const task = (async () => {
+        const result = await postWish(endpoint, wish).catch(() => "uncertain");
+        if (result === "offline") wishRequests.delete(wish);
+        else wishOutcomes.set(wish, result);
+        state.lastSend = {wish, message: formatSendMessage(result, fromSave)};
+        if (form.isConnected && field.value.trim() === wish) updateDraft();
+        return result;
+      })();
+      wishRequests.set(wish, task);
+      return task;
+    }
     function updateDraft() {
       const letters = wishCharacters(field.value);
       if (letters.length > 160) field.value = letters.slice(0,160).join("");
@@ -528,6 +551,8 @@
       save.disabled = !wish;
       send.disabled = !wish || wishRequests.has(wish);
       if (wish && state.lastSend?.wish === wish) status.textContent = state.lastSend.message;
+      else if (wish && wishOutcomes.has(wish)) status.textContent = formatSendMessage(wishOutcomes.get(wish), false);
+      else if (wish && wishRequests.has(wish)) status.textContent = "正在保存……";
       return wish;
     }
     form.addEventListener("submit", event => event.preventDefault());
@@ -544,7 +569,15 @@
       form.append(download);
       download.click();
       download.remove();
-      status.textContent = "已生成心愿券图片。";
+      if (endpoint && !wishRequests.has(wish)) {
+        submitWish(wish, true);
+      } else if (endpoint && wishOutcomes.has(wish)) {
+        status.textContent = formatSendMessage(wishOutcomes.get(wish), true);
+      } else if (endpoint && wishRequests.has(wish)) {
+        status.textContent = "已生成心愿券图片，正在保存……";
+      } else {
+        status.textContent = "已生成心愿券图片。";
+      }
     };
     send.onclick = () => {
       const wish = updateDraft();
@@ -559,21 +592,19 @@
       closeReview();
       send.focus({preventScroll:true});
     };
-    confirm.onclick = async () => {
+    confirm.onclick = () => {
       const wish = updateDraft();
       if (!reviewedWish || wish !== reviewedWish || send.disabled || !form.isConnected) return;
       closeReview();
-      send.disabled = true;
-      status.textContent = "正在寄出心愿……";
-      const task = postWish(endpoint, wish).catch(() => "uncertain");
-      wishRequests.set(wish,task);
-      const result = await task;
-      if (result === "offline") wishRequests.delete(wish);
-      const message = result === "submitted" ? "已提交发送请求，无法确认是否送达。" :
-        result === "offline" ? "当前离线，尚未发送。联网后可再试。" : "未能确认是否送达，为避免重复发送已停止重试。";
-      state.lastSend = {wish, message};
-      if (form.isConnected && field.value.trim() === wish) updateDraft();
+      submitWish(wish, false);
     };
+    const initialWish = field.value.trim();
+    const pendingTask = initialWish && !wishOutcomes.has(initialWish) && wishRequests.get(initialWish);
+    if (pendingTask) {
+      pendingTask.then(() => {
+        if (form.isConnected && field.value.trim() === initialWish) updateDraft();
+      });
+    }
     updateDraft();
   }
   function celebrateWish(machine, reducedMotion) {
