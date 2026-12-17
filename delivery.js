@@ -8,7 +8,15 @@
   const images = new Map();
   const attempts = new Map();
   const originals = new Set();
-  const photo = id => "photos/" + id + (originals.has(id) ? ".jpg" : ".webp");
+  function photo(id, useOriginal = originals.has(id), attempt = 0) {
+    const path = "photos/" + id + (useOriginal ? ".jpg" : ".webp");
+    if (location.protocol === "file:") return path;
+    const params = new URLSearchParams();
+    if (id === 6) params.set("v", "23636dfe");
+    if (attempt) params.set("retry", attempt);
+    const query = params.toString();
+    return query ? path + "?" + query : path;
+  }
 
   // Real views share the preloader's image, including a request still in flight.
   function picture(url, priority) {
@@ -38,10 +46,9 @@
     if (images.has(id)) return images.get(id);
     const start = performance.now();
     const attempt = attempts.get(id) || 0;
-    const retry = attempt && location.protocol!=="file:" ? "?retry="+attempt : "";
-    const task = picture(photo(id)+retry, priority).catch(async error => {
+    const task = picture(photo(id, originals.has(id), attempt), priority).catch(async error => {
       if (originals.has(id) || !navigator.onLine || performance.now() - start > 10000) throw error;
-      const img = await picture("photos/" + id + ".jpg"+retry, priority);
+      const img = await picture(photo(id, true, attempt), priority);
       originals.add(id);
       return img;
     }).then(img => {

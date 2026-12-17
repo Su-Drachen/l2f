@@ -1,12 +1,14 @@
 "use strict";
 
 // Change BUILD with the album's contents. The worker itself is fetched by the browser.
-const BUILD = "d2efb8b4305db9ad";
+const BUILD = "c4a1b103263bfe52";
 const base = self.registration.scope;
 const prefix = "l2f-album::" + encodeURIComponent(base) + "::";
 const current = prefix + BUILD;
-// Only this predecessor has the identical original photographs and recordings.
-const previousAlbum = "e2526b7822cb9b4d";
+// These editions share every media asset except the final film frame.
+const previousAlbums = ["d2efb8b4305db9ad", "e2526b7822cb9b4d"];
+const updatedFrame = "photos/6.webp";
+const updatedOriginal = "photos/6.jpg";
 const absolute = name => new URL(name, base).href;
 const entry = absolute("index.html");
 const voice = absolute("voice.mp3");
@@ -83,9 +85,10 @@ async function download(cache,file,upgrade) {
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(), file.url===voice ? 6500 : 120000);
   try {
-    // Reuse the browser's HTTP cache on first install. Only code changes require a fresh CDN key.
+    // The old HTTP cache may have the previous image or a 404 from the replacement.
     const url = new URL(file.url);
-    if (upgrade) url.searchParams.set("album",BUILD);
+    if (file.name===updatedFrame || file.name===updatedOriginal) url.searchParams.set("v","23636dfe");
+    else if (upgrade) url.searchParams.set("album",BUILD);
     const response = await fetch(url,{
       cache:upgrade ? "no-store" : "force-cache",
       signal:controller.signal, priority:"low"
@@ -177,13 +180,16 @@ self.addEventListener("install",event=>{
     const cache=await caches.open(current);
     await prepareShell(cache,true,2);
     // A returning visitor may lose connectivity before their next tap. Keep old media usable.
-    const previous=(await caches.keys()).filter(key=>key===prefix+previousAlbum);
-    for (const key of previous) {
-      const old=await caches.open(key);
+    await ensure(cache,known.get(absolute(updatedFrame)),true);
+    const names=await caches.keys();
+    for (const build of previousAlbums) {
+      if (!names.includes(prefix+build)) continue;
+      const old=await caches.open(prefix+build);
       const state=await getMarker(old);
-      if (state?.build!==previousAlbum) continue;
-      const track=state.track===music[1][0] ? music[1][0] : music[0][0];
+      if (state && state.build!==build) continue;
+      const track=state?.track===music[1][0] ? music[1][0] : music[0][0];
       for (const [name] of [...photos,[track],["voice.mp3"]]) {
+        if (name===updatedFrame) continue;
         let url=absolute(name);
         let found=await old.match(url);
         if (!found && name.endsWith(".webp")) {
